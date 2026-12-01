@@ -2,6 +2,7 @@ import express, { type Express, type Router } from "express";
 
 export interface ApplicationDependencies {
   healthRouter: Router;
+  demoJobRouter: Router;
 }
 
 export class Application {
@@ -23,6 +24,7 @@ export class Application {
 
   private configureRoutes(): void {
     this._app.use("/health", this._dependencies.healthRouter);
+    this._app.use("internal/demo-jobs", this._dependencies.demoJobRouter);
   }
 
   private configureErrorHandling(): void {
