@@ -24,7 +24,7 @@ export class Application {
 
   private configureRoutes(): void {
     this._app.use("/health", this._dependencies.healthRouter);
-    this._app.use("internal/demo-jobs", this._dependencies.demoJobRouter);
+    this._app.use("/internal/demo-jobs", this._dependencies.demoJobRouter);
   }
 
   private configureErrorHandling(): void {

@@ -1,4 +1,5 @@
-import "dotenv/config";
+import { config } from "dotenv";
+import { resolve } from "node:path";
 import { z } from "zod";
 
 const envSchema = z.object({
@@ -12,5 +13,8 @@ const envSchema = z.object({
 export type AppConfig = z.infer<typeof envSchema>;
 
 export function loadConfig(): AppConfig {
+  config({
+    path: resolve(process.cwd(), "../../.env"),
+  });
   return envSchema.parse(process.env);
 }

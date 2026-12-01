@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
@@ -13,8 +13,10 @@
     "tsx": "^4.23.15"
   },
   "dependencies": {
+    "@scraper/application": "^1.0.0",
     "bullmq": "^6.7.10",
     "dotenv": "^18.0.10",
-    "ioredis": "^6.1.0"
+    "ioredis": "^6.1.0",
+    "zod": "^4.6.7"
   }
 }
