@@ -10,16 +10,29 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
+    "supertest": "^7.3.2",
     "tsx": "^4.23.15"
   },
   "dependencies": {
     "@scraper/application": "^1.0.0",
     "@scraper/infrastructure": "^1.0.0",
+    "argon2": "^0.45.2",
     "bullmq": "^6.7.10",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "ioredis": "^6.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
   }
 }
