@@ -27,6 +27,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Build shared packages
+        run: |
+          npm run build --workspace=@scraper/application
+          npm run build --workspace=@scraper/infrastructure
+
       - name: Typecheck
         run: npm run typecheck
 

@@ -11,9 +11,12 @@ import { HealthController } from "./modules/health/HealthController.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
 import { DemoJobController } from "./modules/jobs/DemoJobController.js";
 import { createDemoJobRouter } from "./modules/jobs/demo.routes.js";
-import { DemoJobData } from "../../../packages/application/dist/ports/IJobQueue.js";
 
-import { EnqueueJobUseCase, SCRAPE_JOB_NAME } from "@scraper/application";
+import {
+  EnqueueJobUseCase,
+  SCRAPE_JOB_NAME,
+  type DemoJobData,
+} from "@scraper/application";
 
 export async function bootstrap(): Promise<void> {
   const config = loadConfig();
