@@ -10,6 +10,18 @@ export type { IPageParser } from "./ports/IPageParser.js";
 export type { IRateLimiter } from "./ports/IRateLimiter.js";
 export type { IRobotsPolicy } from "./ports/IRobotsPolicy.js";
 export type { IUrlPolicy } from "./ports/IUrlPolicy.js";
+export type { ICrawlRepository } from "./ports/ICrawlRepository.js";
 
 export * from "./schemas/DocumentSchema.js";
 export { normalizeUrl } from "./utils/normalizeUrl.js";
+
+export type {
+  CrawlMode,
+  CrawlStatus,
+  ICrawl,
+  IStartCrawlInput,
+} from "./models/ICrawl.js";
+export {
+  ApplicationError,
+  type ApplicationErrorCode,
+} from "./errors/ApplicationError.js";
