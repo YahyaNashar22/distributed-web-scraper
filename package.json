@@ -13,10 +13,12 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.base.json --noEmit",
+    "typecheck": "npm run build:packages && npm run typecheck -w @scraper/api && npm run typecheck -w @scraper/worker",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "build:packages": "npm run build -w @scraper/application && npm run build -w @scraper/infrastructure",
+    "build": "npm run build:packages && npm run build -w @scraper/api && npm run build -w @scraper/worker"
   },
   "engines": {
     "node": ">=26 <27"

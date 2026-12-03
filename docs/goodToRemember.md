@@ -15,3 +15,17 @@ BullMQJobQueue<DemoJobData>
 |
 v
 Redis
+
+# Crawl lifecycle
+
+admin starts a crawl
+->
+postgres transaction ( create crawl - create task - create outbox event)
+->
+outbox dispatcher ( publishes durable pending work )
+->
+bullmq + redis
+->
+worker processes page ( validate - fetch - parse - hash - store )
+->
+success ( persists and discover more url ) OR failure ( retry or dead letter queue )

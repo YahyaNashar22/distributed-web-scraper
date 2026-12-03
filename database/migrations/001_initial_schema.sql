@@ -75,7 +75,8 @@ CREATE TABLE raw_fetches (
     page_id UUID REFERENCES pages(id),
     status_code INTEGER NOT NULL CHECK (status_code BETWEEN 100 AND 599),
     html TEXT,
-    headers JSONB NOT NULL CHECK (duration_ms >= 0),
+    headers JSONB NOT NULL DEFAULT '{}'::jsonb,
+    duration_ms INTEGER NOT NULL CHECK (duration_ms >= 0),
     fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -111,6 +112,8 @@ CREATE INDEX idx_documents_search ON document_versions USING GIN(search_vector);
 CREATE INDEX idx_crawl_tasks_status ON crawl_tasks(crawl_id, status);
 
 CREATE INDEX idx_crawls_site ON crawls(site_id, created_at DESC);
+
+CREATE UNIQUE INDEX idx_one_active_crawl_per_site ON crawls(site_id) WHERE status IN ('pending', 'running');
 
 CREATE INDEX idx_outbox_pending ON outbox_events(created_at) WHERE published_at IS NULL;
 
