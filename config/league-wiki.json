@@ -1,0 +1,15 @@
+{
+  "name": "League Wiki references",
+  "seedUrl": "https://wiki.leagueoflegends.com/en-us/Item",
+  "fetchStrategy": "http",
+  "requestsPerSecond": 0.5,
+  "contentSelector": ".mw-parser-output",
+  "fieldSelectors": {
+    "name": "h1",
+    "stats": ".infobox-section-stacked",
+    "cost": ".infobox-data-row:has(.infobox-data-label:contains(\"Cost\")) .infobox-data-value",
+    "license": "#footer-info-copyright"
+  },
+  "linkPattern": "^/en-us/(?![^/?]*(?::|%3[Aa]))[^?]+$",
+  "termsReviewed": true
+}

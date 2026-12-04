@@ -46,7 +46,7 @@ Before crawling a real source, set a real contact address in `CRAWLER_USER_AGENT
 
 Request order is address validation, robots rules, a shared rate-limit slot, then page content. Saving a source validates its address without fetching its HTML; workers read robots rules when crawling starts and evaluate them for every URL, including redirects. `LOCAL_CRAWL_HOSTS` is only for trusted local fixtures; public websites do not need that exception.
 
-The League theme is confirmed. Start with the [League source shortlist](docs/site-selection.md); the three live domains, their permissions, and the real-site data collection still need to be finalized. See [the report](docs/phase-1-report.md) for the evidence checklist. No live site is silently approved or crawled at startup.
+The selected sources are League Wiki, League of Items and MOBAFire. The [source review](docs/site-selection.md) records the verified Wiki profile and the remaining access, permission and site-behavior gaps. See [the report](docs/phase-1-report.md) for the evidence checklist. No live site is silently approved or crawled at startup.
 
 ## API and UI
 

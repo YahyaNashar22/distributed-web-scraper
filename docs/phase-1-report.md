@@ -12,13 +12,15 @@ The demo profile provides three explicitly synthetic sources on separate local h
 
 Before submission, record the following for each chosen domain:
 
-| Source          | Required behavior                                       | Terms/permission evidence                                           | robots rules and rate                                        | Collected documents |
-| --------------- | ------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------- |
-| League Wiki     | Mostly static HTML                                      | Confirm per-page license and retain attribution                     | Seed allowed by reviewed robots; current setting 1 request/s | 98                  |
-| League of Items | JavaScript-rendered content, still to prove             | Reuse permission unverified                                         | Seed allowed by reviewed robots; current setting 1 request/s | 97                  |
-| MOBAFire        | Pagination/infinite scroll, 500+ pages, still to verify | Personal downloads permitted with notice; redistribution restricted | Seed allowed by reviewed robots, but content returns 403     | 0                   |
+| Source          | Required behavior                                       | Terms/permission evidence                                           | robots rules and rate                                        | Collected documents                        |
+| --------------- | ------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------ |
+| League Wiki     | Mostly static HTML                                      | Saved page footer: CC BY-SA 3.0; source URLs and license retained   | Robots checked per fetch; shared 0.5 request/s               | 123 stored, 115 in reviewed-profile sample |
+| League of Items | JavaScript-rendered content, still to prove             | Reuse permission unverified                                         | Seed allowed by reviewed robots; current setting 1 request/s | 97                                         |
+| MOBAFire        | Pagination/infinite scroll, 500+ pages, still to verify | Personal downloads permitted with notice; redistribution restricted | Seed allowed by reviewed robots, but content returns 403     | 0                                          |
 
-These are current stored-document counts, not a claim that all records are submission quality. Both configured sources use default selectors with no extracted fields. The archive contains a 15-character rune index and Wiki file/category pages; refine the crawl scope and validate the intended item/champion fields before exporting the final dataset. There are 195 versions for 195 documents, so no live-source history has been collected. The assignment expressly permits local page copies to demonstrate changes when live sites remain unchanged.
+The Wiki profile was refined to extract name, stats, cost and the page license notice, and to exclude namespaced/query links from discovery. Its bounded full crawl completed all 115 tasks with no failures. The archive now holds 220 documents and 310 versions: 123 Wiki documents, of which 115 use the reviewed profile and 90 have retained history, plus 97 League of Items documents. The Wiki history reflects an extraction-profile change, not evidence that the remote source text changed. Actual changed-content/removal behavior was verified with controlled local fixtures, which section 2.3 expressly permits.
+
+The League of Items source still has no selector fields and includes a 15-character rune index. A guarded raw/rendered comparison of `/items` found no additional text, lists or tables after JavaScript ran, so this probe did not establish the required JS content. Earlier Wiki file/category records remain in the archive; the separate 115-document Wiki sample includes only records from the reviewed profile, with attribution and a CC BY-SA 3.0 notice. Inspect each final source sample for semantic completeness as well as schema validity.
 
 ## Architecture
 
@@ -44,22 +46,18 @@ The API and worker entry points compose application ports with concrete infrastr
 
 ```mermaid
 flowchart TD
-    Start[Admin starts crawl] --> Commit[Transaction creates crawl, seed task and outbox event]
-    Commit --> Dispatch[Dispatcher locks unpublished events]
-    Dispatch --> Queue[Publish with stable event ID in BullMQ]
-    Queue --> Begin[Worker loads durable task context]
-    Begin --> Guard[Check approved host and robots, acquire shared rate slot]
-    Guard --> Fetch[HTTP fetch or browser render]
-    Fetch --> Raw[Save latest raw fetch]
-    Raw --> Parse[Clean structured blocks and validate schema]
-    Parse --> Save[Transaction compares hash and stores changed version]
-    Save --> Discover[Insert unseen links within depth and page limits]
-    Discover --> More[Create child outbox events, finish task and settle crawl]
-    Fetch --> Retry[Transient failure: exponential backoff with jitter and Retry-After]
-    Retry --> Queue
-    Retry --> DLQ[Exhausted attempts: durable dead letter]
-    DLQ --> Admin[Admin retries through a new outbox event]
-    Admin --> Queue
+    Start[Admin transaction: crawl, seed task and outbox] --> Queue[Dispatcher publishes stable task ID to BullMQ]
+    Queue --> Guard[Worker loads task, checks host and robots, acquires shared rate slot]
+    Guard --> Fetch[HTTP or browser fetch, store latest raw response]
+    Fetch --> Parse[Clean structured blocks and validate schema]
+    Parse --> Save[Transaction: compare hash, save changed version and links]
+    Save --> Discover[Discover unseen links within limits, write child outbox, finish task]
+    Discover --> Queue
+    Fetch --> Retry[Transient failure: backoff, jitter and Retry-After]
+    Retry -->|Attempts remain| Queue
+    Retry -->|Exhausted| DLQ[Durable dead letter]
+    Parse -->|Invalid document| DLQ
+    DLQ -->|Admin retries through new outbox event| Queue
     Guard --> Skip[Disallowed URL: mark skipped]
 ```
 
@@ -78,9 +76,9 @@ sequenceDiagram
     Q->>A: Deliver task and acquire renewable lock
     A->>DB: Mark task processing
     Note over A: Container is killed during fetch
-    Note over Q: Lock expires; stalled check returns task to wait
+    Note over Q: Lock expires, stalled check returns task to wait
     Q->>B: Deliver recovered task
-    B->>DB: Reload context; completed tasks become no-ops
+    B->>DB: Reload context, completed tasks become no-ops
     B->>DB: Commit document, links, child tasks and completion atomically
     B->>Q: Acknowledge completion
 ```
@@ -114,7 +112,7 @@ Search uses a stored PostgreSQL tsvector and GIN index with title weighting, web
 
 Unit tests use saved HTML and robots rules. PostgreSQL integration tests exercise duplicate completion, unchanged/changed versions, explicit removals, stored links and raw fetches, indexed search, dead letters and retry fencing. A Redis integration test acquires slots through independent limiter instances. API tests verify login, cookies and viewer/admin boundaries. Browser smoke checks cover login, navigation, role controls and mobile width.
 
-The final API and Chromium worker images passed the container smoke driver for all three fixture strategies, incremental deduplication, authentication, roles, raw storage, search and versions. Desktop/mobile UI checks passed against the containerized API, and the API image exported 607 synthetic documents with retained history. The local quality suite passed 46 unit/integration tests, including public/private address regression checks and robots-before-content ordering, plus type checking, compilation and lint; npm audit reported no vulnerabilities. Benchmark and failure instructions are in [demo.md](demo.md).
+The final API and Chromium worker images passed the container smoke driver for all three fixture strategies, incremental deduplication, authentication, roles, raw storage, search and versions. Desktop/mobile UI checks passed against the containerized API, and the API image exported 607 synthetic documents with retained history. The local quality suite passed 55 unit/integration tests across 14 files, including public/private address regression checks, robots-before-content ordering and validated email/HTTPS crawler contacts, plus type checking, compilation and lint; npm audit reported no vulnerabilities. GitHub quality and container jobs passed on commit `5847c39`. Benchmark and failure instructions are in [demo.md](demo.md).
 
 The service is configured for local development. Public deployment needs HTTPS and secure cookies. Approved source hosts are DNS-checked against private/reserved addresses; a deployment requiring strong protection against DNS rebinding should also enforce egress rules outside the application. There is no CAPTCHA bypass, authenticated-site scraping, PDF extraction or autoscaling. Tables satisfy the extra content-type requirement. Infrastructure backups and disaster recovery after losing Redis/PostgreSQL storage are outside this implementation.
 
