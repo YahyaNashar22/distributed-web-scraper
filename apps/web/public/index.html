@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>League Archive — Distributed Scraper</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header><a class="brand" href="#dashboard">League Archive</a><span class="muted">Distributed web scraper</span><span id="identity"></span><button id="logout" hidden>Log out</button></header>
+    <main>
+      <p id="notice" role="status" hidden></p>
+      <section id="login-view" class="login" hidden>
+        <p class="eyebrow">CHAMPIONS · ITEMS · KNOWLEDGE</p>
+        <h1>Your League reference library</h1>
+        <p>Search structured content, compare versions, and monitor your crawlers.</p>
+        <form id="login-form"><label>Email<input name="email" type="email" autocomplete="username" required /></label><label>Password<input name="password" type="password" autocomplete="current-password" required /></label><button type="submit">Log in</button></form>
+      </section>
+      <div id="workspace" hidden>
+        <nav aria-label="Main navigation"><a href="#dashboard">Dashboard</a><a href="#search">Search library</a><a href="#sources">Sources</a><a href="/docs/" target="_blank" rel="noopener">API docs</a></nav>
+        <section id="dashboard-view" hidden>
+          <div class="section-heading"><div><p class="eyebrow">OPERATIONS</p><h1>Crawl dashboard</h1></div><span id="refresh-status" class="muted">Updates every 5 seconds</span></div>
+          <div id="metrics" class="metrics"></div>
+          <form id="crawl-form" class="panel form-row" data-admin hidden>
+            <label>Source<select name="siteId" required></select></label>
+            <label>Mode<select name="mode"><option value="full">Full</option><option value="incremental">Incremental</option></select></label>
+            <label>Page limit<input name="maxPages" type="number" min="1" max="10000" value="100" required /></label>
+            <label>Max depth<input name="maxDepth" type="number" min="0" max="50" value="5" required /></label><button type="submit">Start crawl</button>
+          </form>
+          <h2>Recent crawls</h2><div id="crawls" class="panel"></div>
+          <details id="crawl-details" hidden><summary>Crawl errors</summary><div id="errors" class="panel"></div></details>
+          <div data-admin hidden><h2>Failed jobs</h2><div id="dead-letters" class="panel"></div></div>
+        </section>
+        <section id="search-view" hidden>
+          <p class="eyebrow">KNOWLEDGE LIBRARY</p><h1>Find champions, items, and more</h1>
+          <form id="search-form" class="form-row"><label class="grow">Keywords<input name="q" type="search" placeholder="Champion, ability, item…" maxlength="200" /></label><label>Source<select name="siteId"><option value="">All sources</option></select></label><button type="submit">Search</button></form>
+          <p id="result-count" class="muted"></p><div id="results"></div>
+          <div class="pager"><button id="previous" type="button">Previous</button><span id="page-number"></span><button id="next" type="button">Next</button></div>
+        </section>
+        <section id="sources-view" hidden>
+          <p class="eyebrow">COLLECTION</p><h1>Sources</h1><div id="source-list"></div>
+          <div data-admin hidden>
+            <h2>Add an approved source</h2>
+            <form id="source-form" class="panel">
+              <div class="form-row"><label class="grow">Name<input name="name" maxlength="100" required /></label><label class="grow">Seed URL<input name="seedUrl" type="url" required placeholder="https://…" /></label></div>
+              <div class="form-row"><label>Fetching<select name="fetchStrategy"><option value="http">Static HTML (HTTP)</option><option value="browser">JavaScript (browser)</option></select></label><label>Requests per second<input name="requestsPerSecond" type="number" value="1" min="0.05" max="100" step="0.05" required /></label></div>
+              <details><summary>Content and link selectors</summary><label>Content container<input name="contentSelector" value="main, article, .mw-parser-output, body" /></label><label>Link path pattern (optional)<input name="linkPattern" placeholder="^/en-us/" /></label><label>Browser ready selector<input name="readySelector" value="h1" /></label><label>Field selectors (JSON)<textarea name="fieldSelectors" rows="3" placeholder='{"role":".role","cost":".cost"}'>{}</textarea></label></details>
+              <label class="checkbox"><input name="termsReviewed" type="checkbox" required /> I reviewed this source’s terms and have permission to crawl it.</label>
+              <button type="submit">Add source</button>
+            </form>
+          </div>
+        </section>
+        <section id="document-view" hidden>
+          <a href="#search">Back to library</a><div id="document"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

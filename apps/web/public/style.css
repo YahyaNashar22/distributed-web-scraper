@@ -1,0 +1,54 @@
+:root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; background: #0c1420; color: #e4ebf5; --muted: #a4b2c6; --border: #2b3b52; --accent: #74d6ca; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+header { min-height: 78px; padding: 1rem 4vw; display: flex; align-items: center; gap: 1.5rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+header .brand { font-weight: 750; color: #fff; text-decoration: none; font-size: 1.35rem; }
+#identity { margin-left: auto; font-size: .9rem; color: var(--muted); }
+main { max-width: 1200px; margin: auto; padding: 2rem; }
+nav { display: flex; gap: 1.5rem; margin-bottom: 3rem; flex-wrap: wrap; }
+nav a { text-decoration: none; padding-bottom: .5rem; border-bottom: 2px solid transparent; }
+nav a[aria-current="page"] { border-color: var(--accent); color: #fff; }
+a { color: var(--accent); overflow-wrap: anywhere; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.2; margin: .35rem 0 1rem; }
+h2 { font-size: 1.25rem; margin-top: 2rem; }
+h3 { font-size: 1.1rem; }
+.eyebrow { font-size: .8rem; font-weight: 700; letter-spacing: .12em; color: var(--accent); }
+.muted { color: var(--muted); }
+.login { max-width: 560px; margin: 6vh auto; }
+.login form { max-width: 400px; margin-top: 2rem; }
+label { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 1rem; }
+input, select, textarea, button { font: inherit; border-radius: 6px; }
+input, select, textarea { display: block; width: 100%; color: #e4ebf5; background: #0c1420; border: 1px solid #49607e; padding: .65rem .8rem; margin-top: .4rem; }
+select { appearance: none; padding-right: 2.4rem; background-image: linear-gradient(45deg, transparent 50%, #a4b2c6 50%),linear-gradient(135deg, #a4b2c6 50%, transparent 50%); background-position: calc(100% - 18px) 52%,calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+button { cursor: pointer; padding: .65rem 1.1rem; color: #071d20; background: var(--accent); border: 1px solid transparent; font-weight: 650; }
+button:hover { background: #a0e9de; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #dfbb71; outline-offset: 3px; }
+.panel, .result, .source { border: 1px solid var(--border); background: #131f30; border-radius: 10px; padding: 1.4rem; margin: 1rem 0; overflow-x: auto; }
+.form-row, .section-heading { display: flex; align-items: end; gap: 1rem; flex-wrap: wrap; }
+.section-heading { align-items: center; justify-content: space-between; }
+.form-row label { flex: 1; min-width: 120px; margin-bottom: 0; }
+.form-row .grow { flex: 2; min-width: 240px; }
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin: 2rem 0; }
+.metric { padding: 1.2rem; border: 1px solid var(--border); border-radius: 8px; }
+.metric strong { display: block; font-size: 2rem; color: #fff; }
+.metric span { color: var(--muted); font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-size: .85rem; font-weight: 600; }
+td button { font-size: .85rem; padding: .35rem .7rem; }
+.result h2 { margin-top: 0; }
+.result p { margin-bottom: .5rem; }
+.pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin: 2rem 0; }
+details { margin: 1rem 0; }
+summary { cursor: pointer; color: var(--accent); margin-bottom: 1rem; }
+.checkbox { display: flex; align-items: start; gap: .7rem; margin: 1.5rem 0; }
+.checkbox input { width: 1.1rem; margin: .2rem 0; }
+#notice { background: #342d1d; border: 1px solid #bda365; color: #ffdf9c; padding: 1rem; border-radius: 6px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0c1420; padding: 1rem; max-height: 500px; overflow: auto; }
+.document-meta { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.document-meta select { width: auto; }
+.document-blocks { max-width: 850px; }
+mark { background: #dfbb71; color: #0c1420; }
+@media (max-width: 650px) { main { padding: 1.2rem; } header > .muted { display: none; } .metrics { grid-template-columns: repeat(2,1fr); } .form-row { align-items: stretch; flex-direction: column; } .form-row label { width: 100%; } nav { gap: 1rem; } }
