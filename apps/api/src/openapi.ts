@@ -81,6 +81,12 @@ export const openapi = {
             },
             linkPattern: { type: "string", nullable: true },
             readySelector: { type: "string", default: "h1" },
+            resourceHosts: {
+              type: "array",
+              items: { type: "string" },
+              description:
+                "Explicitly approved script/API hosts for browser rendering",
+            },
             termsReviewed: { type: "boolean", enum: [true] },
           },
         }),

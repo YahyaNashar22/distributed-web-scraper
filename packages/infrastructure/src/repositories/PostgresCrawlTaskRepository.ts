@@ -23,7 +23,7 @@ export class PostgresCrawlTaskRepository implements ICrawlTaskRepository {
         `SELECT jsonb_build_object(
            'task', jsonb_build_object('id', t.id, 'crawlId', t.crawl_id, 'normalizedUrl', t.normalized_url, 'depth', t.depth, 'status', t.status, 'attempts', t.attempts + 1),
            'crawl', jsonb_build_object('id', c.id, 'siteId', c.site_id, 'mode', c.mode, 'status', c.status, 'maxPages', c.max_pages, 'maxDepth', c.max_depth, 'createdAt', c.created_at),
-           'site', jsonb_build_object('id', s.id, 'name', s.name, 'hostname', s.hostname, 'seedUrl', s.seed_url, 'fetchStrategy', s.fetch_strategy, 'requestsPerSecond', s.requests_per_second, 'enabled', s.enabled, 'contentSelector', s.content_selector, 'fieldSelectors', s.field_selectors, 'linkPattern', s.link_pattern, 'readySelector', s.ready_selector),
+           'site', jsonb_build_object('id', s.id, 'name', s.name, 'hostname', s.hostname, 'seedUrl', s.seed_url, 'fetchStrategy', s.fetch_strategy, 'requestsPerSecond', s.requests_per_second, 'enabled', s.enabled, 'contentSelector', s.content_selector, 'fieldSelectors', s.field_selectors, 'linkPattern', s.link_pattern, 'readySelector', s.ready_selector, 'resourceHosts', s.resource_hosts),
            'etag', CASE WHEN p.current_version > 0 THEN p.etag END,
            'lastModified', CASE WHEN p.current_version > 0 THEN p.last_modified END
          ) AS context

@@ -29,13 +29,18 @@ export class PageServicesFactory {
       this._userAgent,
       site.requestsPerSecond,
     );
-    const guard = async (url: string) => {
-      await urls.assertAllowed(url, site.hostname);
+    const guard = async (url: string, navigation = true) => {
+      const hostname = new URL(url).hostname;
+      const allowedHostname =
+        !navigation && site.resourceHosts.includes(hostname)
+          ? hostname
+          : site.hostname;
+      await urls.assertAllowed(url, allowedHostname);
       if (!(await robots.isAllowed(url)))
         throw new ApplicationError("FORBIDDEN", "Disallowed by robots.txt");
       const delay = await robots.crawlDelay(url);
       await limiter.acquire(
-        site.hostname,
+        hostname,
         delay > 0
           ? Math.min(site.requestsPerSecond, 1 / delay)
           : site.requestsPerSecond,

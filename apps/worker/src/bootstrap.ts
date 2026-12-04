@@ -51,7 +51,7 @@ export async function bootstrap(): Promise<void> {
   const publisher = new BullMQJobQueue<CrawlJobData>(
     CRAWL_QUEUE_NAME,
     "fetch-page",
-    connection,
+    { ...connection, maxRetriesPerRequest: 1 },
   );
   const transactions = new PostgresTransactionManager(database.getPool());
   const tasks = new PostgresCrawlTaskRepository(

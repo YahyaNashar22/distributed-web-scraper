@@ -48,7 +48,14 @@ export class BrowserPageFetcher implements IPageFetcher {
           return;
         }
         try {
-          await this._guard(request.url());
+          if (
+            request.isNavigationRequest() &&
+            request.frame() !== page.mainFrame()
+          ) {
+            await route.abort();
+            return;
+          }
+          await this._guard(request.url(), request.isNavigationRequest());
           await route.continue();
         } catch (error) {
           if (

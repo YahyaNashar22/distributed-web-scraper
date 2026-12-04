@@ -1,5 +1,6 @@
 import { ApplicationError } from "../errors/ApplicationError.js";
 import { FetchError } from "../errors/FetchError.js";
+import { retryAfterMs } from "../utils/retryAfterMs.js";
 import type { ISite } from "../models/ISite.js";
 import type { ICrawlTaskRepository } from "../ports/ICrawlTaskRepository.js";
 import type { IPageFetcher } from "../ports/IPageFetcher.js";
@@ -44,17 +45,10 @@ export class ProcessCrawlTaskUseCase {
       return;
     }
     if (result.statusCode === 429 || result.statusCode >= 500) {
-      const retryAfter = result.headers["retry-after"];
-      const seconds = Number(retryAfter);
-      const delay = retryAfter
-        ? Math.max(
-            0,
-            Number.isFinite(seconds)
-              ? seconds * 1000
-              : Date.parse(retryAfter) - Date.now() || 0,
-          )
-        : 0;
-      throw new FetchError(`HTTP ${result.statusCode}`, delay);
+      throw new FetchError(
+        `HTTP ${result.statusCode}`,
+        retryAfterMs(result.headers["retry-after"]),
+      );
     }
     if (result.statusCode >= 400)
       throw new ApplicationError(

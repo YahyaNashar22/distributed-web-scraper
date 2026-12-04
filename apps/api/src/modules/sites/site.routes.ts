@@ -20,6 +20,15 @@ const siteSchema = z.object({
   fieldSelectors: z.record(z.string().max(80), z.string().max(500)).default({}),
   linkPattern: z.string().max(500).nullable().default(null),
   readySelector: z.string().min(1).max(500).default("h1"),
+  resourceHosts: z
+    .array(
+      z
+        .string()
+        .toLowerCase()
+        .regex(/^[a-z0-9.-]+$/),
+    )
+    .max(20)
+    .default([]),
   termsReviewed: z.literal(true),
 });
 
@@ -35,6 +44,8 @@ export function createSiteRouter(
     const seedUrl = normalizeUrl(input.seedUrl);
     const hostname = new URL(seedUrl).hostname;
     await urls.assertAllowed(seedUrl, hostname);
+    for (const host of input.resourceHosts)
+      await urls.assertAllowed(`https://${host}/`, host);
     if (input.linkPattern) {
       try {
         new RegExp(input.linkPattern);

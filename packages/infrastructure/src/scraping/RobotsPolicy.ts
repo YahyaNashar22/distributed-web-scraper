@@ -1,7 +1,9 @@
 import robotsParser from "robots-parser";
+import { randomUUID } from "node:crypto";
 import type { Redis } from "ioredis";
 import {
   FetchError,
+  retryAfterMs,
   type IRateLimiter,
   type IRobotsPolicy,
   type IUrlPolicy,
@@ -22,7 +24,14 @@ export class RobotsPolicy implements IRobotsPolicy {
     let text = await this._redis.get(key);
     if (text === null) {
       // Serialize cache misses across workers; do not stampede robots.txt.
-      const lock = await this._redis.set(`${key}:lock`, "1", "PX", 15000, "NX");
+      const token = randomUUID();
+      const lock = await this._redis.set(
+        `${key}:lock`,
+        token,
+        "PX",
+        Math.ceil(1000 / this._rps) + 15000,
+        "NX",
+      );
       if (!lock) throw new FetchError("robots.txt is being refreshed", 1000);
       try {
         await this._urls.assertAllowed(url.href, url.hostname);
@@ -39,10 +48,19 @@ export class RobotsPolicy implements IRobotsPolicy {
           text = await response.text();
           if (text.length > 512000)
             throw new FetchError("robots.txt exceeds size limit");
-        } else throw new FetchError(`robots.txt returned ${response.status}`);
+        } else
+          throw new FetchError(
+            `robots.txt returned ${response.status}`,
+            retryAfterMs(response.headers.get("retry-after") ?? undefined),
+          );
         await this._redis.set(key, text, "EX", 3600);
       } finally {
-        await this._redis.del(`${key}:lock`);
+        await this._redis.eval(
+          "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",
+          1,
+          `${key}:lock`,
+          token,
+        );
       }
     }
     return robotsParser(url.href, text);

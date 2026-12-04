@@ -5,6 +5,7 @@ import {
   type ConnectionOptions,
 } from "bullmq";
 import { setTimeout } from "node:timers/promises";
+import { hostname } from "node:os";
 import {
   ApplicationError,
   CRAWL_QUEUE_NAME,
@@ -53,6 +54,7 @@ export class WorkerApplication {
         concurrency: this._concurrency,
         autorun: false,
         maxStalledCount: 2,
+        name: hostname(),
         settings: {
           backoffStrategy: (attempt, _type, error) => {
             const retryAfter =
@@ -85,9 +87,15 @@ export class WorkerApplication {
   }
 
   private async dispatchLoop() {
+    let lastReconciled = 0;
     while (!this._stopping) {
       try {
         await this._outbox.dispatchBatch();
+        if (Date.now() - lastReconciled < 10000) {
+          await setTimeout(500);
+          continue;
+        }
+        lastReconciled = Date.now();
         // Repair terminal failures even if a worker died before persisting its DLQ row.
         for (let start = 0; ; start += 100) {
           const jobs = await this._queue.getFailed(start, start + 99);

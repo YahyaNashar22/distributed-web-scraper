@@ -4,19 +4,9 @@ import {
   type IPageFetcher,
 } from "@scraper/application";
 
-export type RequestGuard = (url: string) => Promise<void>;
+export type RequestGuard = (url: string, navigation?: boolean) => Promise<void>;
 
-export function retryAfterMs(
-  value: string | undefined,
-  now = Date.now(),
-): number {
-  if (!value) return 0;
-  const seconds = Number(value);
-  return Math.max(
-    0,
-    Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now || 0,
-  );
-}
+export { retryAfterMs } from "@scraper/application";
 
 export class HttpPageFetcher implements IPageFetcher {
   constructor(
@@ -27,13 +17,12 @@ export class HttpPageFetcher implements IPageFetcher {
 
   async fetch(input: IFetchInput): Promise<IFetchResult> {
     const started = Date.now();
-    const signal = AbortSignal.timeout(this._timeoutMs);
     let url = input.url;
     for (let redirects = 0; redirects <= 5; redirects++) {
       await this._guard(url);
       const response = await fetch(url, {
         redirect: "manual",
-        signal,
+        signal: AbortSignal.timeout(this._timeoutMs),
         headers: {
           "User-Agent": this._userAgent,
           Accept: "text/html",

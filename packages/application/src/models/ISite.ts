@@ -12,4 +12,5 @@ export interface ISite {
   fieldSelectors: Record<string, string>;
   linkPattern: string | null;
   readySelector: string;
+  resourceHosts: string[];
 }

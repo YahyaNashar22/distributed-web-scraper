@@ -411,6 +411,10 @@ handleForm("#source-form", async (form) => {
     ...Object.fromEntries(form),
     requestsPerSecond: Number(form.get("requestsPerSecond")),
     fieldSelectors: JSON.parse(form.get("fieldSelectors")),
+    resourceHosts: String(form.get("resourceHosts") ?? "")
+      .split(",")
+      .map((host) => host.trim())
+      .filter(Boolean),
     linkPattern: form.get("linkPattern") || null,
     termsReviewed: form.get("termsReviewed") === "on",
   });

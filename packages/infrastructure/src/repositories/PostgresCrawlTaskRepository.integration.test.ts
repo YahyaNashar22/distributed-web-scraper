@@ -5,6 +5,8 @@ import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import { PostgresTransactionManager } from "../database/PostgresTransactionManager.js";
 import { PostgresCrawlRepository } from "./PostgresCrawlRepository.js";
 import { PostgresCrawlTaskRepository } from "./PostgresCrawlTaskRepository.js";
+import { PostgresDocumentRepository } from "./PostgresDocumentRepository.js";
+import { PostgresCrawlMonitor } from "./PostgresCrawlMonitor.js";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)(
   "PostgreSQL crawl persistence",
@@ -125,6 +127,47 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(
         (await pool.query("SELECT * FROM document_versions")).rowCount,
       ).toBe(2);
+    });
+
+    it("serves structured documents, raw fetches and indexed search snippets", async () => {
+      const context = await start();
+      await tasks.recordFetch(context, result);
+      await tasks.complete(context, result, document);
+      const documents = new PostgresDocumentRepository(pool);
+      const listed = await documents.list({ limit: 20, offset: 0 });
+      expect(listed).toHaveLength(1);
+      expect((await documents.findById(listed[0]!.id)).links).toEqual(
+        document.links,
+      );
+      expect((await documents.raw(listed[0]!.id)).html).toBe(result.html);
+      expect(
+        (await documents.search("Darkin", { limit: 20, offset: 0 }))[0]
+          ?.snippet,
+      ).toContain("⟦Darkin⟧");
+    });
+
+    it("fences an old failed queue delivery after an admin retry", async () => {
+      const context = await start();
+      const delivery = (await pool.query("SELECT id FROM outbox_events"))
+        .rows[0].id;
+      await tasks.fail(context.task.id, "timeout", true, delivery);
+      const monitor = new PostgresCrawlMonitor(pool, transactions);
+      const deadLetter = (await monitor.deadLetters(20, 0))[0]!;
+      await monitor.retry(deadLetter.id);
+      await tasks.fail(context.task.id, "old timeout", true, delivery);
+      expect(
+        (
+          await pool.query("SELECT status FROM crawl_tasks WHERE id=$1", [
+            context.task.id,
+          ])
+        ).rows[0].status,
+      ).toBe("pending");
+      const resumed = await tasks.begin(context.task.id);
+      await tasks.complete(resumed!, result, document);
+      expect(await monitor.deadLetters(20, 0)).toHaveLength(0);
+      expect((await crawls.findById(context.crawl.id))?.status).toBe(
+        "completed",
+      );
     });
 
     it("creates one durable dead letter for repeated final failures", async () => {

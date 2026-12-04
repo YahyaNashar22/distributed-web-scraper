@@ -22,7 +22,7 @@ export class BullMQJobQueue<TData> implements IJobQueue<TData> {
         },
 
         removeOnComplete: 100,
-        removeOnFail: 100,
+        removeOnFail: false,
       },
     });
 
