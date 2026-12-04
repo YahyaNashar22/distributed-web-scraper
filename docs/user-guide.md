@@ -19,6 +19,7 @@ This guide takes you from a checkout to a working crawl, searchable results, ver
 - [Configuration reference](#configuration-reference)
 - [Troubleshooting](#troubleshooting)
 - [Benchmarks and assignment evidence](#benchmarks-and-assignment-evidence)
+- [Submission files](#submission-files)
 
 ## Understand the application
 
@@ -114,7 +115,7 @@ Keep this synthetic dataset distinct from real-site assignment evidence.
 
 ## Configure a real source
 
-Review the [selected League sources and policy evidence](site-selection.md). The profiles in `config/submission-sites.json` cover static Wiki articles, a JavaScript champion encyclopedia in Spanish, and a paginated item database with more than 500 verified pages. Set a real contact in `CRAWLER_USER_AGENT`, review the current policies, then run `node scripts/register-sources.mjs` to add missing profiles. It does not start crawls or overwrite existing configurations. You can also configure another permitted source in the UI.
+Review the [selected sources and compliance evidence in the report](phase-1-report.md#source-compliance-and-provenance). The profiles in `config/submission-sites.json` cover static Wiki articles, a JavaScript champion encyclopedia in Spanish, and a paginated item database with more than 500 verified pages. Set a real contact in `CRAWLER_USER_AGENT`, review the current policies, then run `node scripts/register-sources.mjs` to add missing profiles. It does not start crawls or overwrite existing configurations. You can also configure another permitted source in the UI.
 
 Open **Sources → Add an approved source** as an admin.
 
@@ -230,7 +231,7 @@ An unchanged page keeps its version, even after repeated full crawls. HTTP sites
 
 An explicit 404/410 marks a known page removed and keeps its previous content/history. A missing link, exhausted budget, failed request, or unvisited page does not prove removal. A removed page can remain accessible through blank-keyword browsing and its document URL.
 
-For repeatable changes, use the controlled local fixtures rather than relying on a live site changing at the right moment. See [the demo guide](demo.md) for the controller and version/removal demonstration.
+For repeatable changes, use the [controlled local fixtures](#benchmarks-and-assignment-evidence) rather than relying on a live site changing at the right moment.
 
 ## Recover failed jobs
 
@@ -403,9 +404,36 @@ Invoke-RestMethod -Uri 'http://localhost:3000/documents?limit=20' -Headers $head
 Invoke-RestMethod -Uri 'http://localhost:3000/search?q=champion' -Headers $headers
 ```
 
-Use Swagger for exact request/response schemas and the [README route table](../README.md#api-and-ui). Collection queries accept `limit`/`offset`; documents/search also accept `siteId`. API pagination permits at most 100 rows per request.
+Use Swagger for exact request/response schemas. Collection queries accept `limit`/`offset`; documents/search also accept `siteId`. API pagination permits at most 100 rows per request.
+
+| Route                                   | Purpose                                                   |
+| --------------------------------------- | --------------------------------------------------------- |
+| `GET /health`                           | Public dependency health, queue counts and active workers |
+| `GET /sites`, `POST /sites`             | List sources; admin adds a source                         |
+| `GET /crawls`, `POST /crawls`           | Recent runs; admin starts a crawl                         |
+| `GET /crawls/:id`                       | Progress and latest task errors                           |
+| `GET /documents?siteId=&limit=&offset=` | Current documents                                         |
+| `GET /documents/:id?version=`           | Current or historical structured document                 |
+| `GET /documents/:id/versions`           | Version history                                           |
+| `GET /pages/:id/raw`                    | Latest captured HTML, headers, status and timing          |
+| `GET /search?q=&siteId=`                | Indexed search with marked snippets                       |
+| `GET /dlq`, `POST /dlq/:id/retry`       | Admin inspects and retries failed tasks                   |
 
 ## Develop with workspace terminals
+
+```text
+apps/api/                   HTTP, authentication and composition
+apps/worker/                BullMQ processing and lifecycle
+apps/web/public/            Frontend served by the API
+packages/application/       Models, schemas, ports and use cases
+packages/infrastructure/    Database, queue, fetch and parser adapters
+database/migrations/        Ordered SQL migrations
+config/                     Local fixture and real-source profiles
+scripts/                    Setup, migration, checks, benchmarks and exports
+docs/                       Usage guide, submission report and evidence assets
+```
+
+Keep crawl decisions in application use cases and I/O in adapters; construct dependencies in app bootstraps. Source-specific extraction belongs in configuration. For Phase 2, preserve stable page IDs, immutable `(page_id, version)` identities, ordered blocks, source language, patch context and provenance. Derived indexes should consume version-created events with idempotent writes outside the crawl transaction. Default retrieval to current, nonremoved versions and retain the cited version when producing answers.
 
 Use Docker for normal operation. For the earlier `npm -w` workflow with hot reload, keep database/Redis in Docker and run API/worker on the host.
 
@@ -523,4 +551,57 @@ The benchmark changes the actual worker service to 1, 2, then 4 replicas and mea
 
 Set `ENV_FILE`, `API_URL`, and `COMPOSE_PROJECT_NAME` consistently when targeting another stack. Python plus matplotlib can plot benchmark results with `python scripts/plot-benchmark.py`; Python is not needed to run the scraper.
 
-Use [the report](phase-1-report.md) for architecture/measured evidence and [the submission checklist](submission-checklist.md) for the final package. Run `node scripts/export.mjs --submission` to select 100 detail documents per selected source, with fields, source notices and retained versions, then `node scripts/check-submission.mjs artifacts/submission/documents.json`. The ordinary export still includes the full archive. Local fixtures remain separate development evidence. The video was waived by the user's updated requirement; [demo.md](demo.md) retains optional demonstration instructions. Read [Phase 2 notes](phase-2-notes.md) before extending the model, particularly the source-language and patch-context limits.
+For a lighter failure check without killing a container, omit `--crash`. Results go to `artifacts/faults.json`; allow roughly a minute for recovery after a killed worker's lock expires. These checks intentionally change fixture state.
+
+The fixture controller is available at `http://localhost:8081/control`. For manual version/removal experiments:
+
+```powershell
+$fixtureState = @{
+  revision = 2
+  delayMs = 80
+  failures = @{}
+  gone = @()
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod http://localhost:8081/control -Method Post -ContentType 'application/json' -Body $fixtureState
+```
+
+Changing `revision` changes fixture content; re-crawl to observe a new version. Add a known fixture path to `gone` and re-crawl to exercise 404/removal. A failure entry such as `"/static/": { "status": 429, "times": 1, "retryAfter": 2 }` produces one rate-limit response; omitting `times` makes it persistent. Send empty `failures` and `gone` to restore normal responses. Each update resets fixture request counters. Use `scripts/faults.mjs` for the complete automated sequence.
+
+See [the report](phase-1-report.md) for the architecture, measured results and limitations. Local fixtures are separate from real-source evidence.
+
+## Submission files
+
+The handoff contains:
+
+- `docs/user-guide.md`: this complete operating guide.
+- `docs/phase-1-report.pdf` and its editable Markdown source: the submission report.
+- `docs/benchmarks/`: the report's measured chart, raw benchmark/failure results and source-validation evidence.
+- `config/submission-sites.json`: the three selected source profiles and attribution notices.
+- `artifacts/submission/documents.json`: the separately supplied 300-document sample with fields, source notices and retained versions.
+- `artifacts/submission/submission-bundle.zip`: the complete source/report/sample handoff. Generated data and the bundle are gitignored.
+
+A fresh checkout has an empty archive. Startup does not import the sample or collect live websites. To reproduce the collection, review current source policies and your crawler contact, register profiles, then start full crawls in the admin dashboard. The validation used page budgets of 115 for Wiki, 115 for the browser source, and 620 with depth 50 for the paginated source. Budgets include index/catalogue pages. Inspect a small run before increasing limits.
+
+With host dependencies installed, register missing profiles using `node scripts/register-sources.mjs`. Existing profiles are preserved, so correct them through the procedure under [source configuration](#configure-a-real-source) if needed. After crawling, export and check:
+
+```powershell
+node scripts/export.mjs --submission
+node scripts/check-submission.mjs artifacts/submission/documents.json
+```
+
+The focused exporter takes 100 current reference/detail documents per selected source, keeps all their versions and adds source notices. It excludes removed records, legacy hosts, catalogue seeds and records without extracted fields; a static reference article used as a seed is retained. It fails if any source has fewer than 100 eligible documents. Set `EXPORT_FILE` to change the output path. Ordinary `node scripts/export.mjs` exports the entire archive instead.
+
+For Docker-only operation:
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/submission | Out-Null
+docker compose exec -T api node scripts/register-sources.mjs
+# Start the real crawls in the dashboard and wait for completion.
+docker compose exec -T api node scripts/export.mjs --submission
+docker compose exec -T api node scripts/check-submission.mjs artifacts/submission/documents.json
+docker compose cp api:/app/artifacts/submission/documents.json artifacts/submission/documents.json
+```
+
+The checker works offline and validates document schemas, counts, uniqueness, fields and retained history. It does not establish permission, semantic completeness or JavaScript behavior; those are recorded separately in the report. Inspect the sample and use the UI to search `Aatrox`, filter sources, open raw fetch details and compare the Wiki Item article's versions. Source labels in an existing database may differ from fresh profile names.
+
+Source content retains its recorded rights separately from the code license. The video was waived by the updated delivery requirement. Autoscaling is an optional bonus and is not implemented. CI results are available in [GitHub Actions](https://github.com/YahyaNashar22/distributed-web-scraper/actions/workflows/ci.yml).
