@@ -5,6 +5,7 @@ import {
   type PageServices,
 } from "@scraper/application";
 import { BrowserManager, BrowserPageFetcher } from "./BrowserPageFetcher.js";
+import { BrowserScriptCache } from "./BrowserScriptCache.js";
 import { CheerioPageParser } from "./CheerioPageParser.js";
 import { HttpPageFetcher } from "./HttpPageFetcher.js";
 import { RedisRateLimiter } from "./RedisRateLimiter.js";
@@ -29,7 +30,7 @@ export class PageServicesFactory {
       this._userAgent,
       site.requestsPerSecond,
     );
-    const guard = async (url: string, navigation = true) => {
+    const guard = async (url: string, navigation = true, network = true) => {
       const hostname = new URL(url).hostname;
       const allowedHostname =
         !navigation && site.resourceHosts.includes(hostname)
@@ -38,6 +39,7 @@ export class PageServicesFactory {
       await urls.assertAllowed(url, allowedHostname);
       if (!(await robots.isAllowed(url)))
         throw new ApplicationError("FORBIDDEN", "Disallowed by robots.txt");
+      if (!network) return;
       const delay = await robots.crawlDelay(url);
       await limiter.acquire(
         hostname,
@@ -54,6 +56,7 @@ export class PageServicesFactory {
               this._userAgent,
               guard,
               site.readySelector,
+              new BrowserScriptCache(this._redis),
             )
           : new HttpPageFetcher(this._userAgent, guard),
       parser: new CheerioPageParser(site.contentSelector, site.fieldSelectors),

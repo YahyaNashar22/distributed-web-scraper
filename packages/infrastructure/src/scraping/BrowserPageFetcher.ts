@@ -5,6 +5,7 @@ import type {
   IPageFetcher,
 } from "@scraper/application";
 import type { RequestGuard } from "./HttpPageFetcher.js";
+import type { BrowserScriptCache } from "./BrowserScriptCache.js";
 
 // One browser per process; every task gets a fresh context with no persisted login.
 export class BrowserManager {
@@ -23,6 +24,7 @@ export class BrowserPageFetcher implements IPageFetcher {
     private readonly _userAgent: string,
     private readonly _guard: RequestGuard,
     private readonly _readySelector = "h1",
+    private readonly _scripts?: BrowserScriptCache,
   ) {}
 
   async fetch(input: IFetchInput): Promise<IFetchResult> {
@@ -55,19 +57,55 @@ export class BrowserPageFetcher implements IPageFetcher {
             await route.abort();
             return;
           }
-          await this._guard(request.url(), request.isNavigationRequest());
-          await route.continue();
+          const script = request.resourceType() === "script";
+          const cached = script
+            ? await this._scripts?.get(request.url())
+            : null;
+          await this._guard(
+            request.url(),
+            request.isNavigationRequest(),
+            !cached,
+          );
+          if (cached) {
+            await route.fulfill({
+              status: 200,
+              headers: cached.headers,
+              body: Buffer.from(cached.body, "base64"),
+            });
+          } else {
+            // Playwright routing does not intercept every browser redirect hop.
+            // Fail closed: approved browser targets must use canonical URLs.
+            const result = await route.fetch({
+              maxRedirects: 0,
+              timeout: 15000,
+            });
+            if (
+              [301, 302, 303, 307, 308].includes(result.status()) &&
+              result.headers().location
+            )
+              throw new Error(
+                "Browser redirects are blocked; configure a canonical URL",
+              );
+            if (script && this._scripts)
+              await this._scripts.put(
+                request.url(),
+                result.status(),
+                result.headers(),
+                await result.body(),
+              );
+            await route.fulfill({ response: result });
+          }
         } catch (error) {
           if (
             request.isNavigationRequest() &&
             request.frame() === page.mainFrame()
           )
             guardError = error;
-          await route.abort();
+          await route.abort().catch(() => {});
         }
       });
       const response = await page
-        .goto(input.url, { waitUntil: "domcontentloaded", timeout: 30000 })
+        .goto(input.url, { waitUntil: "domcontentloaded", timeout: 120000 })
         .catch((error) => {
           throw guardError ?? error;
         });

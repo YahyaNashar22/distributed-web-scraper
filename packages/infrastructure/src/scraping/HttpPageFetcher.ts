@@ -4,7 +4,11 @@ import {
   type IPageFetcher,
 } from "@scraper/application";
 
-export type RequestGuard = (url: string, navigation?: boolean) => Promise<void>;
+export type RequestGuard = (
+  url: string,
+  navigation?: boolean,
+  network?: boolean,
+) => Promise<void>;
 
 export { retryAfterMs } from "@scraper/application";
 

@@ -75,6 +75,7 @@ jobs:
         run: |
           docker compose exec -T api node scripts/seed-fixtures.mjs
           docker compose exec -T api node scripts/smoke.mjs
+          docker compose exec -T worker node scripts/browser-policy-smoke.mjs
 
       - name: Container logs on failure
         if: failure()
