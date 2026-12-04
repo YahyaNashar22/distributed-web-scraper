@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { api, login } from "./client.mjs";
 
 await login();
@@ -18,11 +19,12 @@ for (let offset = 0; ; offset += 100) {
   }
   if (batch.length < 100) break;
 }
-await mkdir(new URL("../artifacts/", import.meta.url), { recursive: true });
+const output = resolve(process.env.EXPORT_FILE ?? "artifacts/documents.json");
+await mkdir(dirname(output), { recursive: true });
 await writeFile(
-  new URL("../artifacts/documents.json", import.meta.url),
+  output,
   JSON.stringify({ exportedAt: new Date().toISOString(), documents }, null, 2),
 );
 console.log(
-  `Exported ${documents.length} documents with version history to artifacts/documents.json`,
+  `Exported ${documents.length} documents with version history to ${output}`,
 );
