@@ -184,7 +184,7 @@ async function dashboard() {
         crawl.status,
         `${crawl.completed + crawl.failed + crawl.skipped} / ${crawl.total}`,
         crawl.failed,
-        date(crawl.created_at),
+        date(crawl.createdAt),
         button("View", async () => {
           const detail = await api(`/crawls/${crawl.id}`);
           $("#errors").replaceChildren(

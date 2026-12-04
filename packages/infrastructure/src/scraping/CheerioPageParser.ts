@@ -16,11 +16,18 @@ export class CheerioPageParser implements IPageParser {
 
   parse(html: string, sourceUrl: string) {
     const $ = load(html);
+    $("script, style, noscript").remove();
+    const extractedFields = Object.fromEntries(
+      Object.entries(this._fieldSelectors).map(([key, fieldSelector]) => [
+        key,
+        clean($(fieldSelector).first().text()),
+      ]),
+    );
     const sourceLinks = $("a[href]")
       .toArray()
       .map((el) => ({ href: $(el).attr("href")!, text: clean($(el).text()) }));
     $(
-      "script, style, noscript, nav, footer, header, aside, form, iframe, [hidden], [aria-hidden=true], .advertisement, .ads, .ad, .mw-editsection, .toc",
+      "nav, footer, body > header, aside, form, iframe, [hidden], [aria-hidden=true], .advertisement, .ads, .ad, .mw-editsection, .toc",
     ).remove();
     // Prefer the most specific content container over body, regardless of DOM order.
     const selector = this._contentSelector
@@ -85,12 +92,6 @@ export class CheerioPageParser implements IPageParser {
         /* Ignore mailto, javascript and malformed links. */
       }
     }
-    const extractedFields = Object.fromEntries(
-      Object.entries(this._fieldSelectors).map(([key, fieldSelector]) => [
-        key,
-        clean($(fieldSelector).first().text()),
-      ]),
-    );
     return DocumentSchema.parse({
       title: clean(root.find("h1").first().text() || $("title").text()),
       blocks,

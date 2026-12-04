@@ -2,7 +2,8 @@ import type { Pool } from "pg";
 import { ApplicationError } from "@scraper/application";
 import type { PostgresTransactionManager } from "../database/PostgresTransactionManager.js";
 
-const progress = `SELECT c.*,s.name AS site,
+const progress = `SELECT c.id,c.site_id AS "siteId",c.mode,c.status,c.max_pages AS "maxPages",c.max_depth AS "maxDepth",
+  c.created_at AS "createdAt",c.started_at AS "startedAt",c.completed_at AS "completedAt",s.name AS site,
   count(t.id)::int AS total,
   count(t.id) FILTER(WHERE t.status='completed')::int AS completed,
   count(t.id) FILTER(WHERE t.status='failed')::int AS failed,
