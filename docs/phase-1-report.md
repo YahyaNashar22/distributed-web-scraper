@@ -110,7 +110,7 @@ Search uses a stored PostgreSQL tsvector and GIN index with title weighting, web
 
 Unit tests use saved HTML and robots rules. PostgreSQL integration tests exercise duplicate completion, unchanged/changed versions, explicit removals, stored links and raw fetches, indexed search, dead letters and retry fencing. A Redis integration test acquires slots through independent limiter instances. API tests verify login, cookies and viewer/admin boundaries. Browser smoke checks cover login, navigation, role controls and mobile width.
 
-The container smoke driver exercises all three fixture strategies and incremental deduplication through the running API. Benchmark and failure instructions are in [demo.md](demo.md). Record actual results and hardware after running them; no performance numbers or failure demonstrations should be claimed without evidence.
+The final API and Chromium worker images passed the container smoke driver for all three fixture strategies, incremental deduplication, authentication, roles, raw storage, search and versions. Desktop/mobile UI checks passed against the containerized API, and the API image exported 607 synthetic documents with retained history. The local quality suite passed 29 unit/integration tests, type checking, compilation and lint; npm audit reported no vulnerabilities. Benchmark and failure instructions are in [demo.md](demo.md).
 
 The service is configured for local development. Public deployment needs HTTPS and secure cookies. Approved source hosts are DNS-checked against private/reserved addresses; a deployment requiring strong protection against DNS rebinding should also enforce egress rules outside the application. There is no CAPTCHA bypass, authenticated-site scraping, PDF extraction or autoscaling. Tables satisfy the extra content-type requirement. Infrastructure backups and disaster recovery after losing Redis/PostgreSQL storage are outside this implementation.
 
@@ -120,19 +120,19 @@ On December 4, 2026, Docker Desktop provided 16 virtual CPUs and 31.2 GiB of mem
 
 | Worker containers | Pages | Seconds | Pages/minute |
 | ----------------- | ----- | ------- | ------------ |
-| 1                 | 601   | 29.99   | 1,202.42     |
-| 2                 | 601   | 15.53   | 2,321.44     |
-| 4                 | 601   | 8.17    | 4,416.01     |
+| 1                 | 601   | 39.96   | 902.48       |
+| 2                 | 601   | 15.87   | 2,271.52     |
+| 4                 | 601   | 8.22    | 4,385.83     |
 
 ![Measured local HTTP crawling throughput](benchmarks/benchmark.svg)
 
-Four workers provided about 3.67 times the one-worker throughput. Saturation was not observed in these measurements. The configured host rate caps throughput at 6,000 requests/minute regardless of further worker increases; transaction serialization, parsing, dispatch and network overhead also limit gains. These measurements used the compiled worker entry point in separate containers based on the lightweight Node/API runtime while the Chromium layer was downloading; no browser rendering was included.
+These measurements used the final worker image in separate containers and exercised HTTP fetching; browser rendering was validated separately. The observed four-worker throughput was about 4.86 times the one-worker throughput, but single-run timings do not establish steady-state or linear scaling. Saturation was not observed. The configured host rate caps throughput at 6,000 requests/minute regardless of further worker increases; transaction serialization, parsing, dispatch and network overhead also limit gains.
 
 The container failure suite passed: a two-second Retry-After recovered in 2.40 s; a timeout followed by retry recovered in 16.59 s; a permanent failure and admin retry completed in 4.57 s; killing the active worker recovered its task without duplicate versions in 51.06 s; changed-content/removal history checks passed. See the [raw measurements](benchmarks/benchmark.json), [CSV](benchmarks/benchmark.csv), and [failure evidence](benchmarks/faults.json).
 
 ## Submission evidence still needed
 
-- Finalize three permitted live sources with a shared League theme and the required static/browser/pagination behaviors.
+- Finalize three permitted live sources from the [candidate shortlist](site-selection.md), with a shared League theme and the required static/browser/pagination behaviors.
 - Collect and export at least 100 real cleaned documents from each source, with retained version changes.
 - Include the local results and chart above in the final PDF; rerun if deployment or benchmark configuration changes.
 - Record all requested failure demonstrations and the UI in a narrated video of at most ten minutes.

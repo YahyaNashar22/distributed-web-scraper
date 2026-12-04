@@ -1,27 +1,27 @@
 {
-  "measuredAt": "2026-12-04T17:07:11.434Z",
+  "measuredAt": "2026-12-04T17:32:52.544Z",
   "dataset": "601 existing synthetic pages; full HTTP re-fetch; unchanged versions",
   "results": [
     {
       "workers": 1,
       "pages": 601,
-      "seconds": 29.99,
-      "pagesPerMinute": 1202.42,
-      "crawlId": "0b9ad536-36f3-4f3a-8719-47921ad237b2"
+      "seconds": 39.96,
+      "pagesPerMinute": 902.48,
+      "crawlId": "60550bcc-077d-4ad0-96aa-bedf77911c1c"
     },
     {
       "workers": 2,
       "pages": 601,
-      "seconds": 15.53,
-      "pagesPerMinute": 2321.44,
-      "crawlId": "736ef871-7939-4db8-a4bd-2dc9c3546b46"
+      "seconds": 15.87,
+      "pagesPerMinute": 2271.52,
+      "crawlId": "b2b6cba0-fdae-449f-b854-08a553e4902f"
     },
     {
       "workers": 4,
       "pages": 601,
-      "seconds": 8.17,
-      "pagesPerMinute": 4416.01,
-      "crawlId": "9a3f149a-e334-46fe-85e5-f24dedbec592"
+      "seconds": 8.22,
+      "pagesPerMinute": 4385.83,
+      "crawlId": "b8288e67-5e7a-419e-81f1-945b6e83a103"
     }
   ]
 }
