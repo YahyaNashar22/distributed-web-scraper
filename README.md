@@ -4,6 +4,8 @@ A TypeScript crawler for League of Legends champions, items, and related referen
 
 **New here? Read the [complete usage and operations guide](docs/user-guide.md).** It covers startup, the frontend, sources, crawls, results, logs, exports, troubleshooting, and the workspace development workflow. The UI also includes a **How to use** screen.
 
+For delivery, use the [submission audit and remaining requirements](docs/submission-checklist.md). The implementation is validated locally; the required three-source dataset is still incomplete. Run `node scripts/check-submission.mjs` after exporting to check the selected-source data without crawling.
+
 ## Start
 
 Install Node.js 26 and Docker with Compose, then run from the repository root:

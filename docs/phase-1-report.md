@@ -1,20 +1,24 @@
 # Phase 1 implementation report
 
+**Audit draft, December 4, 2026. The implementation is validated locally; the required three-source dataset and source-compliance evidence remain incomplete. See [submission-checklist.md](submission-checklist.md) for the delivery gate.**
+
 ## Theme and site selection
 
 The project collects League of Legends reference knowledge: champions, abilities, items, and related game concepts. Keeping these concepts consistent across sources will support cross-source retrieval in Phase 2.
 
-The three real websites remain unselected. The official [champion directory](https://www.leagueoflegends.com/en-us/champions/) and community reference sites are possible research starting points, not approved crawl targets. Riot's [terms](https://www.riotgames.com/en/terms-of-service), particularly section 7.1, restrict unauthorized automation; do not assume an accessible page grants permission. Community sites require their own current terms and robots review. Obtain permission or choose another source when terms prohibit the intended crawl.
+The selected websites are [League Wiki](https://wiki.leagueoflegends.com/en-us/Item), [League of Items](https://leagueofitems.com/faq), and [MOBAFire](https://www.mobafire.com/league-of-legends/build). Selection does not establish permission or the required site behavior. League Wiki has static reference articles; League of Items needs a raw-versus-rendered comparison to establish the JavaScript requirement; MOBAFire exposes a paginated guide index in the research browser but the crawler's direct request returned a 403 block page. No bypass was attempted. See the [source review](site-selection.md) for terms and remaining checks.
 
 The demo profile provides three explicitly synthetic sources on separate local hostnames. One serves static HTML, one renders its main content with JavaScript, and one exposes 600 paginated pages. They make failure tests and benchmarks repeatable without creating traffic on real services. They do not fulfill the requirement for three real websites or 100 real documents per source.
 
 Before submission, record the following for each chosen domain:
 
-| Source | Required behavior                      | Terms/permission evidence | robots rules and rate | Collected documents |
-| ------ | -------------------------------------- | ------------------------- | --------------------- | ------------------- |
-| A      | Mostly static HTML                     | Pending                   | Pending               | Pending             |
-| B      | JavaScript-rendered content            | Pending                   | Pending               | Pending             |
-| C      | Pagination/infinite scroll, 500+ pages | Pending                   | Pending               | Pending             |
+| Source          | Required behavior                                       | Terms/permission evidence                                           | robots rules and rate                                        | Collected documents |
+| --------------- | ------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------- |
+| League Wiki     | Mostly static HTML                                      | Confirm per-page license and retain attribution                     | Seed allowed by reviewed robots; current setting 1 request/s | 98                  |
+| League of Items | JavaScript-rendered content, still to prove             | Reuse permission unverified                                         | Seed allowed by reviewed robots; current setting 1 request/s | 97                  |
+| MOBAFire        | Pagination/infinite scroll, 500+ pages, still to verify | Personal downloads permitted with notice; redistribution restricted | Seed allowed by reviewed robots, but content returns 403     | 0                   |
+
+These are current stored-document counts, not a claim that all records are submission quality. Both configured sources use default selectors with no extracted fields. The archive contains a 15-character rune index and Wiki file/category pages; refine the crawl scope and validate the intended item/champion fields before exporting the final dataset. There are 195 versions for 195 documents, so no live-source history has been collected. The assignment expressly permits local page copies to demonstrate changes when live sites remain unchanged.
 
 ## Architecture
 
@@ -132,9 +136,9 @@ The container failure suite passed: a two-second Retry-After recovered in 2.40 s
 
 ## Submission evidence still needed
 
-- Finalize three permitted live sources from the [candidate shortlist](site-selection.md), with a shared League theme and the required static/browser/pagination behaviors.
+- Resolve permission/access and verify the required static/browser/pagination behaviors for the three [selected sources](site-selection.md).
 - Collect and export at least 100 real cleaned documents from each source, with retained version changes.
 - Include the local results and chart above in the final PDF; rerun if deployment or benchmark configuration changes.
-- Record all requested failure demonstrations and the UI in a narrated video of at most ten minutes.
+- The user stated on December 4 that the video is no longer needed. It is omitted from the active delivery checklist; the original assignment PDF requests one.
 - Replace this working report's pending evidence with verified results and export the final report to PDF.
 - Push the commits and confirm the remote CI run passes.

@@ -1,6 +1,6 @@
-# League source shortlist
+# League source selection
 
-Reviewed December 4, 2026. These are research candidates, not preapproved crawl configurations. The application starts with no live sources.
+Reviewed December 4, 2026. The user selected the three sources below. Their permission and required behavior checks remain separate from that selection. The local archive currently contains League Wiki and League of Items; MOBAFire is not configured. A fresh checkout starts with no live sources.
 
 | Candidate                                                           | Useful material                                        | Assignment fit and remaining check                                                                                                                                                                                     |
 | ------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,6 +11,8 @@ Reviewed December 4, 2026. These are research candidates, not preapproved crawl 
 A direct robots check using the configured crawler agent allowed the candidate paths `/en-us/Items` on League Wiki, `/items` on League of Items, and `/league-of-legends/build` on MOBAFire. League Wiki's `/en-us/Special:AllPages` and MOBAFire's `/ajax/` were disallowed. These were policy checks only; no page content was collected. The crawler checks each URL separately, so permission for a seed does not imply permission for all discovered links.
 
 MOBAFire's [user agreement](https://www.mobafire.com/user-agreement) permits personal, noncommercial downloads with its copyright notice, while restricting other copying and redistribution. Do not assume a published dataset is covered. League Wiki and League of Items reuse permission/rate limits remain unverified. League Wiki's [robots file](https://wiki.leagueoflegends.com/robots.txt) also points to the [applicable licensing information](https://meta.weirdgloop.org/w/Meta:Copyrights); check the content license before publishing an export or reusing it in Phase 2.
+
+During the submission audit, a direct request to MOBAFire's guide index returned HTTP 403 with a bot-block page. No bypass was attempted. Its robots file remained reachable. Access and dataset redistribution must be resolved before this is a working third source. The Weird Gloop licensing page was reachable directly and says to confirm the specific wiki's footer license; its default license must not be assumed to apply to League Wiki.
 
 For each selected source, record the policy URL/review date, permission basis, seed URL, allowed paths, raw-versus-rendered comparison, content/field selectors, and reachable page count. Start with a small sample at a conservative rate such as one request every two seconds; this is a suggested starting setting, not a published site limit. Honor stricter rules. Only then collect the required 100 real documents per source and demonstrate retained changes.
 
