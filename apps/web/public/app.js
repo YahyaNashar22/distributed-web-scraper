@@ -10,9 +10,10 @@ function el(tag, text = "", className = "") {
   if (className) node.className = className;
   return node;
 }
-function notice(message = "") {
+function notice(message = "", kind = "error") {
   $("#notice").textContent = message;
   $("#notice").hidden = !message;
+  $("#notice").dataset.kind = kind;
 }
 function link(text, href) {
   const node = el("a", text);
@@ -21,6 +22,56 @@ function link(text, href) {
 }
 function date(value) {
   return new Date(value).toLocaleString();
+}
+function badge(text, status = "") {
+  return el("span", text, `badge${status ? ` status-${status}` : ""}`);
+}
+function emptyState(title, message, action, href) {
+  const node = el("div", "", "empty-state");
+  node.append(el("strong", title), el("p", message));
+  if (action) node.append(link(action, href));
+  return node;
+}
+function errorNote(message) {
+  const text = String(message ?? "");
+  if (!text.startsWith("Document rejected")) return el("p", text);
+  const node = el("div");
+  node.append(
+    el(
+      "p",
+      text.includes('"blocks"')
+        ? "No readable content blocks were extracted. Check the content container and whether this page needs browser rendering. File and image pages may need to be excluded."
+        : "The extracted page did not match the document schema. Check its title, content, and extraction settings.",
+    ),
+  );
+  const details = el("details");
+  details.append(el("summary", "Technical details"), el("pre", text));
+  node.append(details);
+  return node;
+}
+function sourceLibraryLink(siteId, text = "Browse documents") {
+  const node = link(text, "#search");
+  node.className = "text-link";
+  node.addEventListener("click", () => {
+    $("#search-form select[name=siteId]").value = siteId;
+    $("#search-form input[name=q]").value = "";
+    offset = 0;
+    if (location.hash === "#search")
+      search().catch((error) => notice(error.message));
+  });
+  return node;
+}
+function updateCrawlHint() {
+  const site = sites.find(
+    (site) => site.id === $("#crawl-form select[name=siteId]").value,
+  );
+  $("#crawl-source-hint").textContent = site
+    ? `${site.hostname} · ${site.fetchStrategy === "browser" ? "Browser rendering" : "HTTP fetching"} · ${site.requestsPerSecond} requests/second shared across workers`
+    : "Add an approved source before starting your first crawl.";
+  $("#crawl-mode-hint").textContent =
+    $("#crawl-form select[name=mode]").value === "incremental"
+      ? "Incremental crawl revisits known pages and discovers links. Only changed content creates a new version."
+      : "Full crawl fetches pages again. Unchanged content keeps its existing version.";
 }
 async function api(path, body) {
   const response = await fetch(
@@ -43,6 +94,7 @@ async function api(path, body) {
 }
 function showLogin() {
   user = undefined;
+  document.title = "Log in · League Archive";
   $("#workspace").hidden = true;
   $("#login-view").hidden = false;
   $("#identity").textContent = "";
@@ -52,7 +104,11 @@ async function showWorkspace(current) {
   user = current;
   $("#login-view").hidden = true;
   $("#workspace").hidden = false;
-  $("#identity").textContent = `${user.email} · ${user.role}`;
+  $("#identity").replaceChildren(
+    el("span", user.email, "identity-email"),
+    badge(user.role, user.role === "admin" ? "running" : "enabled"),
+  );
+  $("#viewer-hint").hidden = user.role !== "viewer";
   $("#logout").hidden = false;
   document.querySelectorAll("[data-admin]").forEach((node) => {
     node.hidden = user.role !== "admin";
@@ -83,7 +139,9 @@ function table(headers, rows, empty = "Nothing here yet.") {
     body.append(row);
   });
   table.append(body);
-  return table;
+  const wrapper = el("div", "", "table-scroll");
+  wrapper.append(table);
+  return wrapper;
 }
 function button(text, action) {
   const node = el("button", text);
@@ -124,27 +182,63 @@ async function loadSites() {
     if ([...select.options].some((option) => option.value === previous))
       select.value = previous;
   }
+  const hasSource = sites.some((site) => site.enabled);
+  $("#crawl-form button[type=submit]").disabled = !hasSource;
+  $("#getting-started").hidden = hasSource;
+  $("#source-count").textContent =
+    `${sites.length} ${sites.length === 1 ? "source" : "sources"}`;
+  updateCrawlHint();
   $("#source-list").replaceChildren(
     ...sites.map((site) => {
       const card = el("article", "", "source");
+      const url = link(site.seedUrl, site.seedUrl);
+      url.className = "source-url";
+      const facts = el("div", "", "source-meta");
+      for (const [label, value] of [
+        [
+          "Fetching",
+          site.fetchStrategy === "browser"
+            ? "JavaScript browser"
+            : "Static HTML / HTTP",
+        ],
+        ["Shared rate", `${site.requestsPerSecond} requests/second`],
+      ]) {
+        const fact = el("div");
+        fact.append(el("strong", value), el("span", label));
+        facts.append(fact);
+      }
+      const actions = el("div", "", "source-actions");
+      actions.append(sourceLibraryLink(site.id));
+      if (user.role === "admin" && site.enabled)
+        actions.append(
+          button("Use for crawl", () => {
+            $("#crawl-form select[name=siteId]").value = site.id;
+            updateCrawlHint();
+            location.hash = "dashboard";
+          }),
+        );
       card.append(
-        el("h2", site.name),
-        link(site.seedUrl, site.seedUrl),
-        el(
-          "p",
-          `${site.fetchStrategy === "browser" ? "Browser" : "HTTP"} · ${site.requestsPerSecond} requests/second · ${site.enabled ? "Enabled" : "Disabled"}`,
-          "muted",
+        badge(
+          site.enabled ? "Enabled" : "Disabled",
+          site.enabled ? "enabled" : "disabled",
         ),
+        el("h2", site.name),
+        url,
+        facts,
+        actions,
       );
       return card;
     }),
   );
   if (!sites.length)
     $("#source-list").append(
-      el(
-        "p",
-        "No sources configured. An admin can add a source below.",
-        "muted",
+      emptyState(
+        "No sources yet",
+        user.role === "admin"
+          ? "Add an approved website below, or register the local demo sources from your terminal."
+          : "An admin needs to add a source before documents can be collected.",
+        "Read the getting-started guide",
+        "#help",
       ),
     );
 }
@@ -156,55 +250,111 @@ async function dashboard() {
   ]);
   $("#metrics").replaceChildren(
     ...[
-      [health.activeWorkers, "Active workers"],
+      [
+        health.activeWorkers,
+        "Active workers",
+        "Worker processes connected to the queue.",
+      ],
       [
         (health.queue.wait ?? 0) + (health.queue.delayed ?? 0),
         "Waiting / delayed",
+        "Queued now or waiting for a retry.",
       ],
-      [health.queue.active ?? 0, "Active jobs"],
-      [health.queue.failed ?? 0, "Queue failures"],
-    ].map(([value, label]) => {
+      [
+        health.queue.active ?? 0,
+        "Active jobs",
+        "URLs currently assigned to workers.",
+      ],
+      [
+        health.queue.failed ?? 0,
+        "Queue failures",
+        "Retained failed deliveries, including older jobs.",
+      ],
+    ].map(([value, label, description]) => {
       const node = el("div", "", "metric");
-      node.append(el("strong", value), el("span", label));
+      node.append(
+        el("span", label, "metric-label"),
+        el("strong", value),
+        el("p", description),
+      );
       return node;
     }),
   );
+  const cards = crawls.map((crawl) => {
+    const card = el("article", "", "crawl-card");
+    const head = el("div", "", "crawl-head");
+    const title = el("div");
+    title.append(
+      el("h3", crawl.site),
+      el(
+        "span",
+        `${crawl.mode === "full" ? "Full crawl" : "Incremental crawl"} · ${date(crawl.createdAt)} · limit ${crawl.maxPages} / depth ${crawl.maxDepth}`,
+        "crawl-meta",
+      ),
+    );
+    head.append(title, badge(crawl.status, crawl.status));
+    const finished = crawl.completed + crawl.failed + crawl.skipped;
+    const progress = el("progress");
+    progress.max = Math.max(1, crawl.total);
+    progress.value = finished;
+    progress.setAttribute("aria-label", `Finished URLs for ${crawl.site}`);
+    const meter = el("div", "", "crawl-progress");
+    meter.append(
+      progress,
+      el("span", `${finished} / ${crawl.total} URLs finished`),
+    );
+    const bottom = el("div", "", "crawl-bottom");
+    const counts = el("div", "", "crawl-breakdown");
+    for (const [value, label] of [
+      [crawl.completed, "successful"],
+      [crawl.processing, "processing"],
+      [crawl.skipped, "skipped"],
+      [crawl.failed, "failed"],
+    ])
+      counts.append(el("span", `${value} ${label}`));
+    const actions = el("div", "", "actions");
+    actions.append(
+      sourceLibraryLink(crawl.siteId, "View documents"),
+      button("View details", async () => {
+        const detail = await api(`/crawls/${crawl.id}`);
+        $("#crawl-error-context").textContent =
+          `${detail.site} · ${detail.status} · ${detail.completed} successful, ${detail.skipped} skipped, ${detail.failed} failed. Notes can include transient errors; check each task’s current status.`;
+        $("#errors").replaceChildren(
+          table(
+            ["URL", "Status", "Attempts", "Error"],
+            detail.errors.map((error) => [
+              error.url,
+              badge(error.status, error.status),
+              error.attempts,
+              errorNote(error.error),
+            ]),
+            "No errors or skipped URL notes recorded for this crawl.",
+          ),
+        );
+        $("#crawl-details").hidden = false;
+        $("#crawl-details").open = true;
+        $("#crawl-details summary").focus();
+      }),
+    );
+    bottom.append(counts, actions);
+    card.append(head, meter, bottom);
+    return card;
+  });
   $("#crawls").replaceChildren(
-    table(
-      [
-        "Source",
-        "Status",
-        "Processed / discovered",
-        "Errors",
-        "Started",
-        "Details",
-      ],
-      crawls.map((crawl) => [
-        crawl.site,
-        crawl.status,
-        `${crawl.completed + crawl.failed + crawl.skipped} / ${crawl.total}`,
-        crawl.failed,
-        date(crawl.createdAt),
-        button("View", async () => {
-          const detail = await api(`/crawls/${crawl.id}`);
-          $("#errors").replaceChildren(
-            table(
-              ["URL", "Status", "Attempts", "Error"],
-              detail.errors.map((error) => [
-                error.url,
-                error.status,
-                error.attempts,
-                error.error,
-              ]),
-              "No errors recorded.",
-            ),
-          );
-          $("#crawl-details").hidden = false;
-          $("#crawl-details").open = true;
-        }),
-      ]),
-    ),
+    ...(cards.length
+      ? cards
+      : [
+          emptyState(
+            "Ready for your first crawl",
+            "Choose a source above and start a small full crawl. Your progress will appear here.",
+            "How crawling works",
+            "#help",
+          ),
+        ]),
   );
+  $("#health-status").textContent = "API online";
+  $("#health-status").className = "badge status-healthy";
+  $("#dlq-count").textContent = failed[0]?.total ?? 0;
   if (user.role === "admin")
     $("#dead-letters").replaceChildren(
       table(
@@ -212,20 +362,24 @@ async function dashboard() {
         failed.map((job) => [
           job.url,
           job.attempts,
-          job.error,
+          errorNote(job.error),
           button("Retry", async () => {
             await api(`/dlq/${job.id}/retry`, {});
             await dashboard();
+            notice(
+              "Job queued again. Follow its crawl above to see the outcome.",
+              "success",
+            );
           }),
         ]),
-        "No failed jobs.",
+        "All clear. No unresolved failed jobs to retry.",
       ),
     );
   $("#refresh-status").textContent =
     `Updated ${new Date().toLocaleTimeString()} · every 5 seconds`;
 }
 function snippet(text) {
-  const paragraph = el("p");
+  const paragraph = el("p", "", "snippet");
   for (const part of text.split(/(⟦.*?⟧)/g))
     paragraph.append(
       part.startsWith("⟦")
@@ -250,23 +404,35 @@ async function search() {
       const heading = el("h2");
       heading.append(link(document.title, `#document/${document.id}`));
       card.append(
+        badge(document.site, "running"),
         heading,
         el(
           "p",
-          `${document.site} · version ${document.version} · ${date(document.crawledAt)}${document.removedAt ? " · Removed at source" : ""}`,
+          `Version ${document.version} · collected ${date(document.crawledAt)}${document.removedAt ? " · Removed at source" : ""}`,
           "muted",
         ),
       );
       if (document.snippet) card.append(snippet(document.snippet));
-      card.append(link(document.url, document.url));
+      const source = link(document.url, document.url);
+      source.className = "source-url";
+      card.append(source);
       return card;
     }),
   );
   if (!results.length)
-    $("#results").append(el("p", "No documents found.", "muted"));
+    $("#results").append(
+      emptyState(
+        q ? "No matching documents" : "Nothing collected here yet",
+        q
+          ? "Try fewer keywords or choose another source. Search only covers pages already in your archive."
+          : "Start a crawl, then return here to browse the pages it collected.",
+        "Check crawl progress",
+        "#dashboard",
+      ),
+    );
   $("#result-count").textContent = results.length
-    ? `${results[0].total} documents`
-    : "No results";
+    ? `${results[0].total} ${results[0].total === 1 ? "document" : "documents"} · showing ${offset + 1}–${offset + results.length}${q ? ` · matching “${q}”` : " · browsing the archive"}`
+    : "0 documents";
   $("#previous").disabled = offset === 0;
   $("#next").disabled =
     results.length < pageSize ||
@@ -279,11 +445,14 @@ async function showDocument(id, version) {
     api(`/documents/${id}/versions`),
   ]);
   const root = $("#document");
-  root.replaceChildren(el("h1", document.title));
+  root.replaceChildren(
+    el("p", "FROM THE ARCHIVE", "eyebrow"),
+    el("h1", document.title),
+  );
   const meta = el("div", "", "document-meta");
   meta.append(
     link(document.url, document.url),
-    el("span", document.site, "muted"),
+    badge(document.site, "running"),
   );
   const select = el("select");
   select.setAttribute("aria-label", "Document version");
@@ -301,14 +470,25 @@ async function showDocument(id, version) {
   );
   meta.append(select);
   root.append(meta);
+  const facts = el("div", "", "document-facts");
+  facts.append(
+    badge(`Viewing version ${document.version}`),
+    badge(`${document.blocks.length} content blocks`),
+    badge(
+      `${versions.length} saved ${versions.length === 1 ? "version" : "versions"}`,
+    ),
+  );
+  root.append(facts);
   if (document.removedAt)
     root.append(
       el(
         "p",
         `Removed at source on ${date(document.removedAt)}. This retained version remains available.`,
+        "callout",
       ),
     );
-  if (Object.keys(document.extractedFields).length)
+  if (Object.keys(document.extractedFields).length) {
+    root.append(el("h2", "Extracted fields"));
     root.append(
       table(
         ["Field", "Value"],
@@ -318,6 +498,7 @@ async function showDocument(id, version) {
         ]),
       ),
     );
+  }
   const blocks = el("article", "", "document-blocks");
   document.blocks.forEach((block) => {
     if (block.type === "heading")
@@ -332,7 +513,16 @@ async function showDocument(id, version) {
   });
   root.append(blocks);
   const links = el("details");
-  links.append(el("summary", `Links (${document.links.length})`));
+  links.append(
+    el("summary", `Links found on this page (${document.links.length})`),
+  );
+  links.append(
+    el(
+      "p",
+      "These links were captured from the source page. They may lead outside your collected archive.",
+      "muted",
+    ),
+  );
   const list = el("ul");
   document.links.forEach((item) => {
     const li = el("li");
@@ -343,6 +533,13 @@ async function showDocument(id, version) {
   root.append(links);
   const raw = el("details");
   raw.append(el("summary", "Raw HTML and fetch details"));
+  raw.append(
+    el(
+      "p",
+      "This is the latest captured response for this page, including HTML, headers, status, and timing. It does not change when you select an older cleaned version above.",
+      "muted",
+    ),
+  );
   raw.addEventListener("toggle", async () => {
     if (!raw.open || raw.querySelector("pre")) return;
     try {
@@ -359,33 +556,38 @@ async function route() {
   if (!user) return;
   notice();
   const [view, id] = location.hash.slice(1).split("/");
-  const selected = ["search", "sources", "document"].includes(view)
+  const selected = ["search", "sources", "document", "help"].includes(view)
     ? view
     : "dashboard";
   document.querySelectorAll("#workspace > section").forEach((section) => {
     section.hidden = section.id !== `${selected}-view`;
   });
-  document.querySelectorAll("nav a").forEach((a) => {
+  document.querySelectorAll(".main-nav a").forEach((a) => {
     if (a.hash === `#${selected}`) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  document.title = `${{ dashboard: "Crawl dashboard", search: "Search library", sources: "Sources", document: "Document", help: "How to use" }[selected]} · League Archive`;
   if (selected === "dashboard") await dashboard();
   else if (selected === "search") await search();
   else if (selected === "sources") await loadSites();
-  else if (id) await showDocument(encodeURIComponent(id));
+  else if (selected === "document" && id)
+    await showDocument(encodeURIComponent(id));
 }
 function handleForm(selector, action) {
   $(selector).addEventListener("submit", async (event) => {
     event.preventDefault();
     notice();
     const submit = event.currentTarget.querySelector("button[type=submit]");
+    const originalText = submit.textContent;
     submit.disabled = true;
+    submit.textContent = submit.dataset.busy ?? originalText;
     try {
       await action(new FormData(event.currentTarget));
     } catch (error) {
       notice(error.message);
     } finally {
       submit.disabled = false;
+      submit.textContent = originalText;
     }
   });
 }
@@ -401,16 +603,43 @@ handleForm("#crawl-form", async (form) => {
     maxDepth: Number(form.get("maxDepth")),
   });
   await dashboard();
+  notice(
+    "Crawl started. Progress updates here every 5 seconds; use View documents to browse the results.",
+    "success",
+  );
 });
 handleForm("#search-form", async () => {
   offset = 0;
   await search();
 });
 handleForm("#source-form", async (form) => {
+  const hostname = new URL(String(form.get("seedUrl"))).hostname;
+  const existing = sites.find((site) => site.hostname === hostname);
+  if (existing)
+    throw new Error(
+      `This hostname already has a source named “${existing.name}”. Choose it from the list above.`,
+    );
+  let fieldSelectors;
+  try {
+    fieldSelectors = JSON.parse(form.get("fieldSelectors"));
+  } catch {
+    throw new Error(
+      'Field selectors must be valid JSON. Example: {"role":".role"}',
+    );
+  }
+  if (
+    !fieldSelectors ||
+    Array.isArray(fieldSelectors) ||
+    typeof fieldSelectors !== "object" ||
+    Object.values(fieldSelectors).some((value) => typeof value !== "string")
+  )
+    throw new Error(
+      'Field selectors must map field names to CSS selector strings. Example: {"role":".role"}',
+    );
   await api("/sites", {
     ...Object.fromEntries(form),
     requestsPerSecond: Number(form.get("requestsPerSecond")),
-    fieldSelectors: JSON.parse(form.get("fieldSelectors")),
+    fieldSelectors,
     resourceHosts: String(form.get("resourceHosts") ?? "")
       .split(",")
       .map((host) => host.trim())
@@ -420,8 +649,16 @@ handleForm("#source-form", async (form) => {
   });
   $("#source-form").reset();
   await loadSites();
-  notice("Source added.");
+  notice(
+    "Source added. Choose Use for crawl to start collecting its pages.",
+    "success",
+  );
 });
+$("#crawl-form select[name=siteId]").addEventListener(
+  "change",
+  updateCrawlHint,
+);
+$("#crawl-form select[name=mode]").addEventListener("change", updateCrawlHint);
 $("#previous").addEventListener("click", () => {
   offset = Math.max(0, offset - pageSize);
   search().catch((error) => notice(error.message));
@@ -449,6 +686,8 @@ setInterval(async () => {
   try {
     await dashboard();
   } catch (error) {
+    $("#health-status").textContent = "Refresh failed";
+    $("#health-status").className = "badge status-offline";
     notice(error.message);
   } finally {
     refreshing = false;
