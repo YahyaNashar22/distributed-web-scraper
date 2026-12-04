@@ -1,6 +1,4 @@
-export type { IJobQueue, DemoJobData } from "./ports/IJobQueue.js";
-export { EnqueueJobUseCase } from "./use-cases/EnqueueDemoJobUseCase.js";
-export { SCRAPE_JOB_NAME } from "./constants/jobs.js";
+export type { IJobQueue } from "./ports/IJobQueue.js";
 export type {
   IPageFetcher,
   IFetchInput,
@@ -38,6 +36,11 @@ export interface CrawlJobData {
   taskId: string;
 }
 export const CRAWL_QUEUE_NAME = "crawl-tasks";
+export type {
+  IUserRepository,
+  User,
+  UserRole,
+} from "./ports/IUserRepository.js";
 export { FetchError } from "./errors/FetchError.js";
 export type {
   ICrawlTaskRepository,

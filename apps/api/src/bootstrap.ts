@@ -1,114 +1,128 @@
+import { fileURLToPath } from "node:url";
+import { hash } from "argon2";
+import { Queue } from "bullmq";
+import { Router } from "express";
+import swaggerUi from "swagger-ui-express";
+import {
+  CRAWL_QUEUE_NAME,
+  StartCrawlUseCase,
+  type CrawlJobData,
+} from "@scraper/application";
+import {
+  BullMQJobQueue,
+  OutboxDispatcher,
+  PostgresConnectionManager,
+  PostgresCrawlRepository,
+  PostgresCrawlMonitor,
+  PostgresDocumentRepository,
+  PostgresSiteRepository,
+  PostgresTransactionManager,
+  PostgresUserRepository,
+  UrlPolicy,
+} from "@scraper/infrastructure";
 import { Application } from "./core/Application.js";
 import { HttpServer } from "./core/HttpServer.js";
 import { loadConfig } from "./config/env.js";
-
-import {
-  BullMQJobQueue,
-  PostgresConnectionManager,
-} from "@scraper/infrastructure";
-
-import { HealthController } from "./modules/health/HealthController.js";
+import { AuthService } from "./modules/auth/AuthService.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { createCrawlRouter } from "./modules/crawls/crawl.routes.js";
+import { createDocumentRouter } from "./modules/documents/document.routes.js";
+import { createDlqRouter } from "./modules/dlq/dlq.routes.js";
+import { createSiteRouter } from "./modules/sites/site.routes.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
-import { DemoJobController } from "./modules/jobs/DemoJobController.js";
-import { createDemoJobRouter } from "./modules/jobs/demo.routes.js";
-
-import {
-  EnqueueJobUseCase,
-  SCRAPE_JOB_NAME,
-  type DemoJobData,
-} from "@scraper/application";
+import { openapi } from "./openapi.js";
 
 export async function bootstrap(): Promise<void> {
   const config = loadConfig();
-
-  // Infrastructure
   const database = new PostgresConnectionManager({
     connectionString: config.DATABASE_URL,
   });
-
-  const jobQueue = new BullMQJobQueue<DemoJobData>(
-    "demo-jobs",
-    SCRAPE_JOB_NAME,
-    {
-      host: config.REDIS_HOST,
-      port: config.REDIS_PORT,
-      maxRetriesPerRequest: 1,
-      connectTimeout: 5000,
-    },
-  );
-
-  let server: HttpServer | undefined;
-
-  const cleanup = async (): Promise<void> => {
-    const results = await Promise.allSettled([
-      ...(server ? [server.stop()] : []),
-      jobQueue.close(),
-      database.close(),
-    ]);
-
-    const failures = results.filter((result) => result.status === "rejected");
-
-    if (failures.length > 0) {
-      throw new AggregateError(
-        failures.map((result) => result.reason),
-        "Application shutdown failed",
-      );
-    }
+  const connection = {
+    host: config.REDIS_HOST,
+    port: config.REDIS_PORT,
+    maxRetriesPerRequest: 1,
+    connectTimeout: 5000,
   };
-
+  const queue = new Queue(CRAWL_QUEUE_NAME, { connection });
+  queue.on("error", (error) => console.error("Queue error:", error));
+  const publisher = new BullMQJobQueue<CrawlJobData>(
+    CRAWL_QUEUE_NAME,
+    "fetch-page",
+    connection,
+  );
+  let server: HttpServer | undefined;
+  const cleanup = async () => {
+    await server?.stop();
+    await Promise.all([queue.close(), publisher.close(), database.close()]);
+  };
   try {
-    // verify all is ready
     await database.checkConnection();
-    await jobQueue.checkConnection();
-
-    // Application
-    const enqueueDemoJob = new EnqueueJobUseCase(jobQueue);
-
-    // Presentation
-    const healthController = new HealthController();
-    const demoJobController = new DemoJobController(enqueueDemoJob);
-
-    const healthRouter = createHealthRouter(healthController);
-    const demoJobRouter = createDemoJobRouter(demoJobController);
-
+    await publisher.checkConnection();
+    const pool = database.getPool();
+    const transactions = new PostgresTransactionManager(pool);
+    const users = new PostgresUserRepository(pool);
+    for (const [email, password, role] of [
+      [config.ADMIN_EMAIL, config.ADMIN_PASSWORD, "admin"],
+      [config.VIEWER_EMAIL, config.VIEWER_PASSWORD, "viewer"],
+    ] as const) {
+      if (!(await users.findByEmail(email.toLowerCase())))
+        await users.seed(email.toLowerCase(), await hash(password), role);
+    }
+    const auth = new AuthService(users, config.JWT_SECRET);
+    const monitor = new PostgresCrawlMonitor(pool, transactions);
+    const protectedRouter = Router();
+    protectedRouter.use(auth.require());
+    protectedRouter.use(
+      "/crawls",
+      createCrawlRouter(
+        new StartCrawlUseCase(new PostgresCrawlRepository(pool, transactions)),
+        monitor,
+        auth,
+      ),
+    );
+    protectedRouter.use(
+      createDocumentRouter(new PostgresDocumentRepository(pool)),
+    );
+    protectedRouter.use(
+      "/sites",
+      createSiteRouter(
+        new PostgresSiteRepository(pool),
+        new UrlPolicy(config.LOCAL_CRAWL_HOSTS.split(",").filter(Boolean)),
+        auth,
+      ),
+    );
+    protectedRouter.use(
+      "/dlq",
+      auth.require("admin"),
+      createDlqRouter(monitor),
+    );
+    protectedRouter.get("/openapi.json", (_req, res) => res.json(openapi));
+    protectedRouter.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
     const application = new Application({
-      healthRouter,
-      demoJobRouter,
+      healthRouter: createHealthRouter(
+        database,
+        queue,
+        new OutboxDispatcher(pool, transactions, publisher),
+      ),
+      authRouter: createAuthRouter(auth, config.COOKIE_SECURE),
+      protectedRouter,
+      webDirectory: fileURLToPath(new URL("../../web/public", import.meta.url)),
     });
-
-    server = new HttpServer(application.getInstance(), config.PORT);
+    server = new HttpServer(application.getInstance(), config.API_PORT);
     await server.start();
   } catch (error) {
-    try {
-      await cleanup();
-    } catch (cleanupError) {
-      console.error("Startup cleanup failed:", cleanupError);
-    }
-
+    await cleanup();
     throw error;
   }
-
-  // Lifecycle
-  let shuttingDown = false;
-
-  const shutdown = async (): Promise<void> => {
-    if (shuttingDown) return;
-
-    shuttingDown = true;
-
-    try {
-      await cleanup();
-    } catch (error) {
+  let stopping = false;
+  const shutdown = () => {
+    if (stopping) return;
+    stopping = true;
+    void cleanup().catch((error) => {
       console.error("Shutdown failed:", error);
       process.exitCode = 1;
-    }
+    });
   };
-
-  process.once("SIGTERM", () => {
-    void shutdown();
-  });
-
-  process.once("SIGINT", () => {
-    void shutdown();
-  });
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
 }
