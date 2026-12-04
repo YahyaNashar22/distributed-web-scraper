@@ -17,7 +17,7 @@ export class BullMQJobQueue<TData> implements IJobQueue<TData> {
         attempts: 3,
 
         backoff: {
-          type: "exponential",
+          type: "crawl-retry",
           delay: 1000,
         },
 

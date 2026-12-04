@@ -121,6 +121,20 @@ export class PostgresCrawlRepository implements ICrawlRepository {
           ],
         );
 
+        // Revisit known URLs even if a changed index page no longer links to them.
+        if (input.mode === "incremental" && input.maxPages > 1) {
+          await client.query(
+            `WITH inserted AS (
+               INSERT INTO crawl_tasks(crawl_id, normalized_url, depth)
+               SELECT $1, normalized_url, 0 FROM pages
+               WHERE site_id=$2 AND normalized_url<>$3
+               ORDER BY normalized_url LIMIT $4
+               ON CONFLICT DO NOTHING RETURNING id
+             ) INSERT INTO outbox_events(event_type,payload)
+               SELECT 'crawl.task.created',jsonb_build_object('taskId',id) FROM inserted`,
+            [crawl.id, input.siteId, seedUrl, input.maxPages - 1],
+          );
+        }
         return this.mapRow(crawl);
       });
     } catch (error) {

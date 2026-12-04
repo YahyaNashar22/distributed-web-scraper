@@ -39,3 +39,11 @@ export interface CrawlJobData {
 }
 export const CRAWL_QUEUE_NAME = "crawl-tasks";
 export { FetchError } from "./errors/FetchError.js";
+export type {
+  ICrawlTaskRepository,
+  CrawlTaskContext,
+} from "./ports/ICrawlTaskRepository.js";
+export {
+  ProcessCrawlTaskUseCase,
+  type PageServices,
+} from "./use-cases/ProcessCrawlTaskUseCase.js";

@@ -3,6 +3,8 @@ export { BullMQJobQueue } from "./queue/BullMQJobQueue.js";
 export { PostgresCrawlRepository } from "./repositories/PostgresCrawlRepository.js";
 export { PostgresTransactionManager } from "./database/PostgresTransactionManager.js";
 export { OutboxDispatcher } from "./queue/OutboxDispatcher.js";
+export { PageServicesFactory } from "./scraping/PageServicesFactory.js";
+export { PostgresCrawlTaskRepository } from "./repositories/PostgresCrawlTaskRepository.js";
 export { CheerioPageParser } from "./scraping/CheerioPageParser.js";
 export { UrlPolicy } from "./scraping/UrlPolicy.js";
 export { RedisRateLimiter } from "./scraping/RedisRateLimiter.js";
