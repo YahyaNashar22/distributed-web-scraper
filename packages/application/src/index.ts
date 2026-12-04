@@ -21,7 +21,10 @@ export type {
   ICrawl,
   IStartCrawlInput,
 } from "./models/ICrawl.js";
+
 export {
   ApplicationError,
   type ApplicationErrorCode,
 } from "./errors/ApplicationError.js";
+
+export { calculateContentHash } from "./utils/contentHash.js";
