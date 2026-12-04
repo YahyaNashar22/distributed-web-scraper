@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /private/
+Allow: /private/public
+Crawl-delay: 2
+
+User-agent: BadBot
+Disallow: /

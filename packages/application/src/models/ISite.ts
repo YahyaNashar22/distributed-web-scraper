@@ -8,4 +8,8 @@ export interface ISite {
   fetchStrategy: FetchStrategy;
   requestsPerSecond: number;
   enabled: boolean;
+  contentSelector: string;
+  fieldSelectors: Record<string, string>;
+  linkPattern: string | null;
+  readySelector: string;
 }

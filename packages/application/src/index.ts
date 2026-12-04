@@ -38,3 +38,4 @@ export interface CrawlJobData {
   taskId: string;
 }
 export const CRAWL_QUEUE_NAME = "crawl-tasks";
+export { FetchError } from "./errors/FetchError.js";
