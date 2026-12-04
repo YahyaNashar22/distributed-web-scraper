@@ -1,0 +1,17 @@
+# League source shortlist
+
+Reviewed December 4, 2026. These are research candidates, not preapproved crawl configurations. The application starts with no live sources.
+
+| Candidate                                                           | Useful material                                        | Assignment fit and remaining check                                                                                                                                                                                     |
+| ------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [League Wiki](https://wiki.leagueoflegends.com/en-us/Items)         | Champion abilities, items, mechanics, lists and tables | Candidate for static extraction. Verify current robots rules, content reuse terms, selectors and the reachable page count.                                                                                             |
+| [League of Items](https://leagueofitems.com/faq)                    | Item/champion statistics and build information         | Candidate for browser extraction. Its item index exposed only the page shell in the research fetch; compare raw HTML with rendered content before claiming JavaScript is required. Verify robots rules and permission. |
+| [MOBAFire guides](https://www.mobafire.com/league-of-legends/build) | Champion build guides, items and runes                 | The guide index exposes numbered pages and a Next link. Verify at least 500 reachable, relevant pages and obtain appropriate permission for the planned dataset use.                                                   |
+
+MOBAFire's [user agreement](https://www.mobafire.com/user-agreement) permits personal, noncommercial downloads with its copyright notice, while restricting other copying and redistribution. Do not assume a published dataset is covered. League Wiki and League of Items permission/rate limits remain unverified; inability to retrieve a policy through the research tool is not evidence that crawling is allowed or forbidden.
+
+For each selected source, record the policy URL/review date, permission basis, seed URL, allowed paths, raw-versus-rendered comparison, content/field selectors, and reachable page count. Start with a small sample at a conservative rate such as one request every two seconds; this is a suggested starting setting, not a published site limit. Honor stricter rules. Only then collect the required 100 real documents per source and demonstrate retained changes.
+
+[Riot's official champion directory](https://www.leagueoflegends.com/en-us/champions/) is another reference candidate. Its [robots.txt](https://www.leagueoflegends.com/robots.txt) currently allows public paths, but that alone does not establish reuse or automation permission under [Riot's terms](https://www.riotgames.com/en/terms-of-service).
+
+For Phase 2, prefer [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) when exact structured champion/item data is needed. Riot documents champion summaries, individual champion details, item data and patch-specific assets. Keep a pinned patch version and provenance. These JSON resources complement the archive; they do not replace the three HTML websites required for Phase 1.
