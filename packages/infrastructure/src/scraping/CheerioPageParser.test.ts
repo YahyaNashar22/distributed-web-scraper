@@ -36,3 +36,28 @@ it("rejects an empty cleaned document", () => {
     ),
   ).toThrow();
 });
+
+it("preserves definition-list statistics as term/value tables without duplicate blocks", () => {
+  const html = readFileSync(
+    new URL("./fixtures/definitions.html", import.meta.url),
+    "utf8",
+  );
+  const document = new CheerioPageParser("main").parse(
+    html,
+    "https://example.com/items/boots",
+  );
+  expect(document.blocks).toHaveLength(4);
+  expect(document.blocks[2]).toEqual({
+    type: "table",
+    headers: ["Term", "Value"],
+    rows: [
+      ["Move speed", "+25"],
+      ["Cost", "300"],
+    ],
+  });
+  expect(document.blocks[3]).toEqual({
+    type: "table",
+    headers: ["Term", "Value"],
+    rows: [["Available modes", "Summoner's Rift; ARAM"]],
+  });
+});
