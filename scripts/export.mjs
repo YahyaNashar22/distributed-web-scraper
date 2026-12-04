@@ -15,7 +15,11 @@ const profiles = submission
 const selected = new Map(
   profiles.map((site) => [
     new URL(site.seedUrl).hostname,
-    { seed: new URL(site.seedUrl), count: 0 },
+    {
+      seed: new URL(site.seedUrl),
+      excludeSeed: site.provenance.role !== "static",
+      count: 0,
+    },
   ]),
 );
 const documents = [];
@@ -28,7 +32,7 @@ for (let offset = 0; ; offset += 100) {
       submission &&
       (!source ||
         source.count >= 100 ||
-        url.pathname === source.seed.pathname ||
+        (source.excludeSeed && url.pathname === source.seed.pathname) ||
         item.removedAt)
     )
       continue;
