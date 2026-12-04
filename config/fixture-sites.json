@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Local static League fixtures",
+    "seedUrl": "http://fixture-static:8080/static/",
+    "fetchStrategy": "http",
+    "requestsPerSecond": 20,
+    "contentSelector": "main",
+    "fieldSelectors": { "role": ".role" },
+    "linkPattern": "^/static/",
+    "termsReviewed": true
+  },
+  {
+    "name": "Local browser League fixtures",
+    "seedUrl": "http://fixture-browser:8080/browser/",
+    "fetchStrategy": "browser",
+    "requestsPerSecond": 20,
+    "contentSelector": "main",
+    "fieldSelectors": { "role": ".role" },
+    "linkPattern": "^/browser/",
+    "readySelector": "h1",
+    "termsReviewed": true
+  },
+  {
+    "name": "Local paginated League fixtures",
+    "seedUrl": "http://fixture-paginated:8080/catalog/",
+    "fetchStrategy": "http",
+    "requestsPerSecond": 100,
+    "contentSelector": "main",
+    "linkPattern": "^/(catalog/|pages)",
+    "termsReviewed": true
+  }
+]

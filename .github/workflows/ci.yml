@@ -10,6 +10,20 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/postgres
+      TEST_REDIS_URL: redis://localhost:6379
 
     steps:
       - name: Checkout repository
@@ -27,15 +41,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Build shared packages
-        run: |
-          npm run build --workspace=@scraper/application
-          npm run build --workspace=@scraper/infrastructure
-
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit tests
+      - name: Unit and integration tests
         run: npm test
 
   containers:
@@ -45,7 +54,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Create disposable settings
+        run: node scripts/setup.mjs
+
       - name: Validate compose
-        env:
-          POSTGRES_PASSWORD: ci-placeholder
         run: docker compose config --quiet
+
+      - name: Build all containers
+        run: docker compose --profile demo build
+
+      - name: Start containers
+        run: docker compose --profile demo up -d --wait --wait-timeout 120
+
+      - name: Verify the running system
+        run: |
+          docker compose exec -T api node scripts/seed-fixtures.mjs
+          docker compose exec -T api node scripts/smoke.mjs
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs --tail=100
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down --volumes
