@@ -1,7 +1,6 @@
 import { config as dotenv } from "dotenv";
 import { Queue } from "bullmq";
 import { Redis } from "ioredis";
-import { z } from "zod";
 import {
   CRAWL_QUEUE_NAME,
   ProcessCrawlTaskUseCase,
@@ -17,24 +16,11 @@ import {
   PostgresTransactionManager,
 } from "@scraper/infrastructure";
 import { WorkerApplication } from "./WorkerApplication.js";
+import { workerConfig } from "./config.js";
 
 export async function bootstrap(): Promise<void> {
   dotenv({ path: new URL("../../../.env", import.meta.url) });
-  const config = z
-    .object({
-      DATABASE_URL: z.string().min(1),
-      REDIS_HOST: z.string().default("localhost"),
-      REDIS_PORT: z.coerce.number().int().positive().default(6379),
-      CRAWLER_USER_AGENT: z
-        .string()
-        .regex(
-          /^[A-Za-z][A-Za-z0-9-]*\/[\d.]+.*@/,
-          "Provide a descriptive bot name and contact address",
-        ),
-      LOCAL_CRAWL_HOSTS: z.string().default(""),
-      WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
-    })
-    .parse(process.env);
+  const config = workerConfig.parse(process.env);
   const connection = {
     host: config.REDIS_HOST,
     port: config.REDIS_PORT,
