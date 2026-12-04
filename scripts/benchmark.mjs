@@ -17,6 +17,35 @@ if (
   )
 )
   throw new Error("Wait for existing crawls before benchmarking");
+async function crawlCollection() {
+  const start = performance.now();
+  const crawl = await api("/crawls", {
+    siteId: site.id,
+    mode: "full",
+    maxPages: 601,
+    maxDepth: 3,
+  });
+  let progress;
+  do {
+    await setTimeout(250);
+    progress = await api(`/crawls/${crawl.id}`);
+    if (performance.now() - start > 600000)
+      throw new Error("Benchmark exceeded ten minutes");
+  } while (["pending", "running"].includes(progress.status));
+  if (progress.status !== "completed" || progress.completed !== 601)
+    throw new Error(`Benchmark incomplete: ${JSON.stringify(progress)}`);
+  return {
+    progress,
+    seconds: (performance.now() - start) / 1000,
+    crawlId: crawl.id,
+  };
+}
+// Hold version-write work constant: every timed run re-fetches an existing collection.
+const existing = await api(`/documents?siteId=${site.id}&limit=1`);
+if ((existing[0]?.total ?? 0) < 601) {
+  console.log("Warming the collection before timing...");
+  await crawlCollection();
+}
 const results = [];
 for (const workers of [1, 2, 4]) {
   const args = [
@@ -39,36 +68,29 @@ for (const workers of [1, 2, 4]) {
       code === 0 ? resolve() : reject(new Error(`Scaling failed: ${code}`)),
     );
   });
-  const start = performance.now();
-  const crawl = await api("/crawls", {
-    siteId: site.id,
-    mode: "full",
-    maxPages: 601,
-    maxDepth: 3,
-  });
-  let progress;
-  do {
-    await setTimeout(250);
-    progress = await api(`/crawls/${crawl.id}`);
-    if (performance.now() - start > 600000)
-      throw new Error("Benchmark exceeded ten minutes");
-  } while (["pending", "running"].includes(progress.status));
-  if (progress.status !== "completed" || progress.total < 500)
-    throw new Error(`Benchmark incomplete: ${JSON.stringify(progress)}`);
-  const seconds = (performance.now() - start) / 1000;
+  const { progress, seconds, crawlId } = await crawlCollection();
   results.push({
     workers,
     pages: progress.completed,
     seconds: Number(seconds.toFixed(2)),
     pagesPerMinute: Number(((progress.completed / seconds) * 60).toFixed(2)),
-    crawlId: crawl.id,
+    crawlId,
   });
   console.log(results.at(-1));
 }
 await mkdir(new URL("../artifacts/", import.meta.url), { recursive: true });
 await writeFile(
   new URL("../artifacts/benchmark.json", import.meta.url),
-  JSON.stringify({ measuredAt: new Date().toISOString(), results }, null, 2),
+  JSON.stringify(
+    {
+      measuredAt: new Date().toISOString(),
+      dataset:
+        "601 existing synthetic pages; full HTTP re-fetch; unchanged versions",
+      results,
+    },
+    null,
+    2,
+  ),
 );
 await writeFile(
   new URL("../artifacts/benchmark.csv", import.meta.url),

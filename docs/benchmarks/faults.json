@@ -1,0 +1,30 @@
+{
+  "measuredAt": "2026-12-04T16:58:09.069Z",
+  "results": [
+    {
+      "name": "429 honors Retry-After",
+      "passed": true,
+      "seconds": 2.4
+    },
+    {
+      "name": "network timeout retries then succeeds",
+      "passed": true,
+      "seconds": 16.59
+    },
+    {
+      "name": "permanent failure enters DLQ and admin retry recovers",
+      "passed": true,
+      "seconds": 4.57
+    },
+    {
+      "name": "killed worker recovers without duplicate versions",
+      "passed": true,
+      "seconds": 51.06
+    },
+    {
+      "name": "changed content creates a version and 404 preserves history",
+      "passed": true,
+      "seconds": 0.58
+    }
+  ]
+}

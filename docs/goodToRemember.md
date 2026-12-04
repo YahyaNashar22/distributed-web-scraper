@@ -1,31 +1,11 @@
-- build the packages/application first to avoid typescript errors ( @scraper/infrastructure depends on the build of @scraper/application)
-- @apps/api depends on @scraper/application and @scrapper/infrastructure
-- application > infrastructure > api
+# Working notes
 
-DemoJobController
-|
-v
-EnqueueDemoJobUseCase
-|
-v
-IJobQueue<DemoJobData>
-^
-|
-BullMQJobQueue<DemoJobData>
-|
-v
-Redis
+- Build order: `application` → `infrastructure` → `api` / `worker`. `npm run build` handles it.
+- Put models, ports, schemas and orchestration in `packages/application`.
+- Put SQL, queues, Redis, fetching and parsing adapters in `packages/infrastructure`.
+- Wire dependencies in each app's bootstrap, and keep routes focused on HTTP concerns.
+- Complete a crawl task's document writes, discovered URLs and outbox events in the same transaction.
+- Lock the crawl before changing task state or expanding its frontier; keep network calls outside transactions.
+- Preserve blocks, tables, links, source identity and document versions for Phase 2.
 
-# Crawl lifecycle
-
-admin starts a crawl
-->
-postgres transaction ( create crawl - create task - create outbox event)
-->
-outbox dispatcher ( publishes durable pending work )
-->
-bullmq + redis
-->
-worker processes page ( validate - fetch - parse - hash - store )
-->
-success ( persists and discover more url ) OR failure ( retry or dead letter queue )
+See [README](../README.md), [report](phase-1-report.md), [demo](demo.md), and [Phase 2 notes](phase-2-notes.md) for the full workflow.
