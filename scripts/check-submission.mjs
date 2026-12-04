@@ -5,11 +5,15 @@ import { DocumentSchema } from "@scraper/application";
 const { documents } = JSON.parse(
   await readFile(process.argv[2] ?? "artifacts/documents.json", "utf8"),
 );
-const selected = new Set([
-  "wiki.leagueoflegends.com",
-  "leagueofitems.com",
-  "www.mobafire.com",
-]);
+const profiles = JSON.parse(
+  await readFile(
+    new URL("../config/submission-sites.json", import.meta.url),
+    "utf8",
+  ),
+);
+const selected = new Set(
+  profiles.map((site) => new URL(site.seedUrl).hostname),
+);
 const sources = new Map(
   [...selected].map((host) => [
     host,

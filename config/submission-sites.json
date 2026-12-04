@@ -1,0 +1,82 @@
+[
+  {
+    "name": "League Wiki references",
+    "seedUrl": "https://wiki.leagueoflegends.com/en-us/Item",
+    "fetchStrategy": "http",
+    "requestsPerSecond": 0.5,
+    "contentSelector": ".mw-parser-output",
+    "fieldSelectors": {
+      "name": "h1",
+      "stats": ".infobox-section-stacked",
+      "cost": ".infobox-data-row:has(.infobox-data-label:contains(\"Cost\")) .infobox-data-value",
+      "license": "#footer-info-copyright"
+    },
+    "linkPattern": "^/en-us/(?![^/?]*(?::|%3[Aa]))[^?]+$",
+    "termsReviewed": true,
+    "provenance": {
+      "language": "en",
+      "role": "static",
+      "attribution": "League of Legends Wiki contributors; source article titles and URLs are retained.",
+      "rights": "Wiki text: CC BY-SA 3.0. Cleaned text adaptations retain this license. Media are not included.",
+      "policyUrls": [
+        "https://wiki.leagueoflegends.com/robots.txt",
+        "https://meta.weirdgloop.org/w/Meta:Copyrights",
+        "https://creativecommons.org/licenses/by-sa/3.0/"
+      ]
+    }
+  },
+  {
+    "name": "Summoner Encyclopedia champions (Spanish)",
+    "seedUrl": "https://lol-encyclopedia.vercel.app/champions",
+    "fetchStrategy": "browser",
+    "requestsPerSecond": 1,
+    "contentSelector": "div.container:has(h1.text-3xl), body",
+    "fieldSelectors": {
+      "name": "h1",
+      "subtitle": "h1 + p",
+      "role": "h3:contains(\"Roles\") + div"
+    },
+    "linkPattern": "^/champions(?:/[A-Za-z0-9]+)?$",
+    "readySelector": "a[href^=\"/champions/\"], h1.text-3xl",
+    "resourceHosts": ["ddragon.leagueoflegends.com"],
+    "termsReviewed": true,
+    "provenance": {
+      "language": "es-MX",
+      "role": "javascript",
+      "attribution": "La Enciclopedia del Invocador by AlexMdz5620; champion game data from Riot Games Data Dragon.",
+      "rights": "Game data remains Riot Games property. Included for noncommercial educational fan-project use under Riot's fan-content policy and applicable terms; no site code or artwork is redistributed. This is not a Creative Commons grant.",
+      "policyUrls": [
+        "https://lol-encyclopedia.vercel.app/robots.txt",
+        "https://github.com/AlexMdz5620/LoL-encyclopedia",
+        "https://www.riotgames.com/en/legal"
+      ]
+    }
+  },
+  {
+    "name": "League of Data Base items",
+    "seedUrl": "https://league-of-data-base.com/en/items",
+    "fetchStrategy": "http",
+    "requestsPerSecond": 1,
+    "contentSelector": "main",
+    "fieldSelectors": {
+      "name": "main h1",
+      "cost": "[data-testid=price]",
+      "statistics": "main section:has(h2:contains(\"Statistics\")) dl",
+      "goldLedger": "main section:has(h2:contains(\"Gold ledger\")) dl"
+    },
+    "linkPattern": "^/en/items(?:/[^/?]+|\\?page=\\d+)?$",
+    "termsReviewed": true,
+    "provenance": {
+      "language": "en",
+      "role": "pagination",
+      "attribution": "League of Data Base by Charles LINDECKER / Hexanti; game data from Riot Games Data Dragon.",
+      "rights": "Game data remains Riot Games property. Included for noncommercial educational fan-project use, subject to Riot terms. The site's code license does not license game content; no code, artwork, account content or builds is redistributed.",
+      "policyUrls": [
+        "https://league-of-data-base.com/robots.txt",
+        "https://league-of-data-base.com/en/legal/terms",
+        "https://league-of-data-base.com/en/legal/notice",
+        "https://www.riotgames.com/en/legal"
+      ]
+    }
+  }
+]
