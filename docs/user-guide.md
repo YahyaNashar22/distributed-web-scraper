@@ -1,0 +1,526 @@
+# League Archive: usage and operations guide
+
+This guide takes you from a checkout to a working crawl, searchable results, version history, exports, and daily operations. Commands run from the repository root. PowerShell examples use `npm.cmd` because some Windows execution policies block `npm.ps1`; on other shells, use `npm`.
+
+## Contents
+
+- [Understand the application](#understand-the-application)
+- [Start and log in](#start-and-log-in)
+- [Complete your first demo crawl](#complete-your-first-demo-crawl)
+- [Configure a real source](#configure-a-real-source)
+- [Run and monitor crawls](#run-and-monitor-crawls)
+- [Find and inspect results](#find-and-inspect-results)
+- [Re-crawl and compare versions](#re-crawl-and-compare-versions)
+- [Recover failed jobs](#recover-failed-jobs)
+- [Terminals, logs, and service controls](#terminals-logs-and-service-controls)
+- [Export and preserve data](#export-and-preserve-data)
+- [Use the API](#use-the-api)
+- [Develop with workspace terminals](#develop-with-workspace-terminals)
+- [Configuration reference](#configuration-reference)
+- [Troubleshooting](#troubleshooting)
+- [Benchmarks and assignment evidence](#benchmarks-and-assignment-evidence)
+
+## Understand the application
+
+The workflow is **source → crawl → documents → search/history**.
+
+- A **source** stores a website's seed URL, request rate, fetching strategy, and extraction settings. Saving one does not fetch its page content or start a crawl.
+- A **crawl** is a bounded run against one source. Its tasks are URLs, distributed through Redis/BullMQ to separate workers.
+- A **document** is a cleaned page with structured headings, paragraphs, lists, tables, extracted fields, and links.
+- A **version** is a retained snapshot of changed cleaned content. Fetching an unchanged page does not create another version.
+
+| Component      | Job                                                                                | Local access                                  |
+| -------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- |
+| API            | Authentication, source/crawl controls, search, documents; serves the frontend      | `http://localhost:3000`                       |
+| Frontend       | Dashboard, search, source configuration, document reading, help                    | Same address; no separate frontend process    |
+| Worker         | Fetches, renders if configured, extracts, stores, retries; dispatches outbox tasks | Follow its container logs                     |
+| PostgreSQL     | Sources, frontier, documents, raw responses, versions, links, dead letters         | `localhost:5433` from your computer           |
+| Redis          | Queue, shared host rate limits, robots cache                                       | `localhost:6379` from your computer           |
+| Fixture server | Synthetic static, JavaScript, and paginated websites                               | `http://localhost:8081` with the demo profile |
+| Migrate        | Applies new SQL migrations, then exits                                             | An exited status of 0 is expected             |
+
+These are defaults; `API_PORT` changes the frontend/API port. Within Docker, PostgreSQL is `postgres:5432`, Redis is `redis:6379`, and fixtures are reached through their configured internal hostnames.
+
+Admins can manage sources, start crawls, and retry failed jobs. Viewers can inspect progress, sources, documents, and history. The viewer dashboard explains that its controls are read-only; the API also enforces the role.
+
+## Start and log in
+
+### First start
+
+Install Node.js 26 and Docker Desktop with Linux containers and Compose. Start Docker Desktop. If you have not cloned the project:
+
+```powershell
+git clone https://github.com/YahyaNashar22/distributed-web-scraper.git
+cd distributed-web-scraper
+```
+
+Start with local test websites available:
+
+```powershell
+node scripts/start.mjs --demo -d
+```
+
+The script fills missing settings in `.env`, builds images, applies migrations, and starts services. Existing settings are preserved. The first build downloads Chromium and its Linux dependencies, so it can take significantly longer than later builds.
+
+Open **http://localhost:3000**. Use `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`. To explore the viewer role, use `VIEWER_EMAIL` and `VIEWER_PASSWORD` instead. Keep that file private.
+
+Accounts are created on first start. Changing an existing account's password in `.env` later does **not** reset its database password. There is currently no account-management screen.
+
+### Demo versus normal startup
+
+| Command                            | What it starts                                              |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `node scripts/start.mjs --demo -d` | Database, Redis, API/frontend, worker, local fixture server |
+| `node scripts/start.mjs -d`        | Database, Redis, API/frontend, worker                       |
+
+Both use the same crawler and database. Demo mode adds synthetic websites; it does not automatically register or crawl them. Normal startup does not remove existing demo sources, collected data, or an already-running fixture container.
+
+`-d` means detached: processes run inside Docker and your terminal returns. Without it, the startup terminal follows the services; Ctrl+C stops that foreground Compose session and its services. You can open as many separate log terminals as you need.
+
+### Check readiness
+
+```powershell
+docker compose --profile demo ps -a
+Invoke-RestMethod http://localhost:3000/health
+```
+
+Expect a healthy API, healthy database/Redis, a running worker, and `migrate` exited successfully. The health response includes dependency status, queue counts, active worker connections, and pending outbox events. An online API with zero active workers can serve the library, but queued crawls need a worker to make progress.
+
+## Complete your first demo crawl
+
+1. Register the three local sources once:
+
+   ```powershell
+   docker compose exec -T api node scripts/seed-fixtures.mjs
+   ```
+
+   The script skips existing fixture hostnames; rerunning it does not duplicate them.
+
+2. Refresh the browser. Open **Sources**. You should see local static, browser, and paginated sources.
+3. Choose **Use for crawl** on the static source. This opens the dashboard with that source selected.
+4. Choose **Full crawl**, **Page limit 10**, **Max depth 2**, then **Start crawl**.
+5. Watch its card under **Recent crawls**. Progress refreshes every five seconds while the dashboard tab is visible.
+6. Choose **View documents**. This opens the library filtered to that source, with keywords cleared.
+7. Open a document title. Inspect its content blocks, extracted fields, links, version selector, and **Raw HTML and fetch details**.
+8. Repeat with the browser source to exercise JavaScript rendering. The paginated fixture exercises link-based pagination; a full benchmark covers 601 pages including its catalog page.
+
+For an automatic check of authentication, roles, all three strategies, unchanged incremental crawls, search, raw storage, and versions:
+
+```powershell
+docker compose exec -T api node scripts/smoke.mjs
+```
+
+Keep this synthetic dataset distinct from real-site assignment evidence.
+
+## Configure a real source
+
+Review the [League source shortlist](site-selection.md). Those are candidates, not automatic permission to crawl or publish their content. Set a real contact address in `CRAWLER_USER_AGENT`, review the site's terms and robots rules, and select a permitted starting page.
+
+Open **Sources → Add an approved source** as an admin.
+
+Each hostname has one source record. Reuse the existing source instead of adding the same hostname again. A `www` hostname and its bare domain are different; use the canonical hostname to avoid blocked cross-host redirects.
+
+| Field                     | Meaning and example                                                                                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                      | A readable name used in the dashboard and search filters                                                                                                       |
+| Seed URL                  | First page, such as `https://example.com/champions/`; discovered pages stay on its origin (scheme, hostname, port)                                             |
+| Fetching                  | **Static HTML (HTTP)** when content is present in the HTML response; **JavaScript (browser)** when scripts create the content                                  |
+| Requests per second       | Shared host limit, not a separate allowance per worker. `0.5` means one request every two seconds. Use the site's stricter requirements if applicable.         |
+| Content container         | CSS selector for the main content, such as `main` or `.mw-parser-output`; inspect the actual page rather than guessing                                         |
+| Link path pattern         | Optional JavaScript regular expression tested against discovered paths **and query strings**, e.g. `^/(champions\|items)/`; the seed itself is always included |
+| Browser ready selector    | Element that becomes visible after useful content has loaded, such as `main .item-stats`; browser mode only. An early static `h1` may be too soon.             |
+| Approved script/API hosts | Comma-separated extra hostnames needed to render a browser page, such as `cdn.example.com`. These permit resources, not page navigation to other sites.        |
+| Field selectors           | JSON mapping field names to CSS selectors, e.g. `{"role":".role","cost":".cost"}`. Values are extracted as text.                                               |
+| Terms checkbox            | Your confirmation that the planned crawl is permitted; the application cannot establish this for you                                                           |
+
+Expand **Content and link selectors** to see advanced fields. Browser fetching blocks images, media, fonts, stylesheets, service workers, and frame navigation. It permits approved scripts/API requests after their address and robots checks. Pages requiring blocked resources, logins, or bot-detection bypass are unsuitable for this implementation.
+
+Start with ten pages and inspect the output before increasing the budget. If an index page contains only a shell in HTTP mode, try the correct browser strategy and a ready selector tied to the loaded data. Scope links to useful articles rather than file pages, account pages, or every URL on the domain.
+
+### Robots and address validation
+
+The order is **address validation → robots rules → shared host rate slot → page fetch**. DNS validation is not a request for the page HTML. The robots download itself is also address-checked and rate-limited.
+
+- Every page URL, including navigation redirects, is checked against robots rules before its content is requested.
+- Rules are cached in Redis for one hour and shared across workers. Each URL is still evaluated against those rules.
+- Missing robots responses of 404/410 allow crawling; 401/403 deny it. Network/server errors prevent the page fetch and enter retry handling.
+- `Crawl-delay` can make the effective rate slower than the configured rate.
+- Private/reserved addresses are blocked unless explicitly approved as trusted local fixtures. Public websites do not belong in `LOCAL_CRAWL_HOSTS`.
+- A robots-allowed page can still be unsuitable under the site's terms or content license.
+
+### Correct settings on an existing source
+
+The current UI/API supports adding and listing sources, but does not yet expose edit/delete controls. To correct an existing source while preserving its document history, wait for its active crawl to finish, then use the database console described below.
+
+Inspect the record first:
+
+```sql
+SELECT id, name, hostname, fetch_strategy, content_selector, ready_selector, link_pattern
+FROM sites ORDER BY name;
+```
+
+For example, after confirming that a specific source requires JavaScript, update only that record:
+
+```sql
+UPDATE sites
+SET fetch_strategy = 'browser',
+    ready_selector = 'main .item-stats'
+WHERE id = 'REPLACE_WITH_THE_SOURCE_UUID';
+```
+
+The selector above is illustrative; use one verified on your source. You can likewise correct `content_selector`, `link_pattern`, `field_selectors` (JSONB), `resource_hosts` (text array), or `requests_per_second`. Workers read these settings when starting each task. Retry affected failed jobs after correcting the cause. A changed link pattern limits future discovery; it does not remove already-created tasks or known URLs seeded by incremental runs. If a file page should never have been collected, start a suitably filtered full crawl rather than repeatedly retrying that old task. No schema migration or container rebuild is needed for source-record changes.
+
+## Run and monitor crawls
+
+On **Dashboard → Start a new crawl** choose a source, mode, page limit, and maximum depth. One active crawl per source is allowed; attempting another returns a conflict until the current run settles.
+
+- **Page limit** is the maximum number of discovered URL tasks, including the seed. It is not a promise of that many stored documents. Valid range: 1–10,000.
+- **Depth** limits link hops from the run's starting URLs. A full crawl starts with the seed; an incremental crawl also treats known pages as starting URLs. Depth 0 disables link discovery but can still revisit those known pages. To fetch only the original seed, use Full crawl with depth 0 (or page limit 1). Valid range: 0–50.
+- **Full crawl** starts from the seed, follows links within the budget, and fetches without conditional validators. Unchanged cleaned content still keeps its existing version.
+- **Incremental crawl** also seeds known pages within the budget, uses available HTTP validators, and creates versions only when cleaned content changes. It is useful after an initial collection exists.
+
+Starting a crawl returns immediately. The database records its frontier and outbox events, then workers distribute the tasks through BullMQ. Leaving the browser or changing UI pages does not cancel it. There is currently no per-crawl cancel button.
+
+### Dashboard counters
+
+| Counter           | Interpretation                                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| Active workers    | Worker connections registered with BullMQ; separate containers provide distributed workers                  |
+| Waiting / delayed | Jobs ready to be assigned plus jobs waiting for a retry delay                                               |
+| Active jobs       | Jobs currently assigned to workers                                                                          |
+| Queue failures    | Retained failed queue deliveries, including older deliveries; not the number of currently open dead letters |
+| Failed jobs badge | Total unresolved database dead letters visible to admins; the table lists up to 100                         |
+
+### Crawl cards and statuses
+
+Each card shows the source, mode, creation time, limits, status, progress, and task breakdown. **Finished URLs** = successful + skipped + failed. The denominator is discovered tasks and may grow while new links are found. A full progress bar means every discovered task settled, not that every page was stored successfully.
+
+| Status    | Meaning                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Pending   | Run exists; workers have not started it yet                                                  |
+| Running   | At least one task remains pending, queued, or processing, possibly waiting for backoff       |
+| Completed | All tasks settled with no permanently failed tasks; skipped URLs are possible                |
+| Failed    | All tasks settled and at least one failed permanently; successful documents remain available |
+
+Choose **View details** for a breakdown and up to 100 recent task errors/skipped notes. Notes may include transient errors, so read their current task status. Reopen details to refresh that snapshot. Choose **View documents** to browse all retained documents for that source, including earlier crawls; the link is not a filter to this one run.
+
+## Find and inspect results
+
+Open **Search library**.
+
+- Leave **Keywords** blank to browse documents across the selected source(s).
+- Enter terms to run indexed English full-text search over current cleaned content. Matches have highlighted snippets. This searches your stored archive, not the live web.
+- Select a source to narrow the results. **All sources** combines them.
+- Use **Previous/Next** to move through pages of 20 results. The result count describes the current search/filter.
+- Open a document title to read it. The source URL opens the original website.
+
+Search supports ordinary words and the database's web-search syntax, including quoted phrases and `OR`. Very common English stop words alone may produce no results. Keyword search excludes pages marked removed; blank-keyword browsing retains them with a removal label.
+
+The document view includes structured content, extracted fields where configured, source URL, saved versions, outgoing links, and raw fetch details. The links section records what the original page linked to; not every link is necessarily permitted or included in the crawl budget.
+
+**Raw HTML and fetch details always shows the latest captured response for that page.** Selecting an older cleaned version does not select an older raw response. HTTP raw HTML is the response body; browser raw HTML is the rendered DOM. Raw HTML is displayed as text rather than executed.
+
+## Re-crawl and compare versions
+
+1. Complete an initial crawl.
+2. Start an incremental crawl for the same source with a sufficient budget.
+3. Open a collected document and use **Document version** to select a saved snapshot.
+
+An unchanged page keeps its version, even after repeated full crawls. HTTP sites can return 304 with ETag/Last-Modified validators; stored links can still be traversed. Browser sites use cleaned-content hashes. Changes to structured content or extracted fields can produce a new version; changing extraction settings can therefore affect versioning too.
+
+An explicit 404/410 marks a known page removed and keeps its previous content/history. A missing link, exhausted budget, failed request, or unvisited page does not prove removal. A removed page can remain accessible through blank-keyword browsing and its document URL.
+
+For repeatable changes, use the controlled local fixtures rather than relying on a live site changing at the right moment. See [the demo guide](demo.md) for the controller and version/removal demonstration.
+
+## Recover failed jobs
+
+Workers retry transient network errors, timeouts, 429, and server errors with exponential backoff and jitter, respecting `Retry-After`. A normal transient job has up to three queue attempts. Permanent client/validation errors can enter the dead-letter queue sooner, so an attempt count of one is not necessarily wrong.
+
+On the admin dashboard:
+
+1. Read the failed URL and explanation. Expand **Technical details** for the original extraction/schema error when present.
+2. Fix the cause: correct source settings, restore local fixtures, or wait for an unavailable service. Do not bypass robots rules or bot detection.
+3. Choose **Retry** once. The job is re-enqueued, its crawl can become running again, and the open dead letter disappears.
+4. Follow the crawl and inspect the document or new error after completion.
+
+Retrying an old crawl may conflict with another active crawl for the same source; let the current one finish first. Retrying does not expand the original crawl's page/depth limits or clear all historical queue failures. Counts of attempts can include earlier executions.
+
+If a worker dies mid-task, BullMQ detects an expired lock and recovers the job. Allow roughly a minute for the demonstration. Duplicate delivery is expected and writes are idempotent. Keep PostgreSQL and Redis available and persistent.
+
+## Terminals, logs, and service controls
+
+Docker does not create a VS Code terminal for each workspace. Open terminals yourself in the project root, or use each container's **Logs/Exec** tabs in Docker Desktop.
+
+API terminal:
+
+```powershell
+docker compose logs --tail=100 -f api
+```
+
+Worker terminal:
+
+```powershell
+docker compose logs --tail=100 -f worker
+```
+
+Status or all-service logs:
+
+```powershell
+docker compose --profile demo ps -a
+docker compose --profile demo logs --tail=100 -f
+```
+
+Ctrl+C on a **logs command** ends the log stream only. Worker logs focus on errors and lifecycle; the dashboard/database are the place to inspect successful page counts and stored results. A quiet worker is normal when there are no jobs.
+
+Open shells inside containers when needed:
+
+```powershell
+docker compose exec api sh
+docker compose exec worker sh
+```
+
+### Scale, stop, and resume
+
+```powershell
+docker compose up -d --no-deps --scale worker=4 worker
+docker compose up -d --no-deps --scale worker=1 worker
+docker compose stop worker
+docker compose up -d --no-deps worker
+```
+
+Scaling creates separate worker containers. `WORKER_CONCURRENCY` controls simultaneous jobs inside each container; it does not replace distributed replicas or increase the shared host rate allowance. Stopping workers pauses processing across all crawls, not one selected crawl; in-flight tasks may finish during graceful shutdown.
+
+Stop everything, retaining containers and stored data:
+
+```powershell
+docker compose --profile demo stop
+```
+
+Resume the demo stack:
+
+```powershell
+docker compose --profile demo up -d
+```
+
+Remove containers/network while retaining the database and Redis volumes:
+
+```powershell
+docker compose --profile demo down
+```
+
+Use `--profile demo` when stopping a demo stack so the fixture service is included. After `down`, run the start script or `up` to recreate containers.
+
+### Apply code or environment changes
+
+Docker runs the built copy of your code. It does not hot reload edits in your checkout.
+
+```powershell
+# Frontend/API changes
+docker compose up -d --no-deps --build api
+
+# Worker changes
+docker compose up -d --no-deps --build worker
+
+# Shared package changes
+docker compose up -d --no-deps --build api worker
+```
+
+To rebuild and reconcile the whole demo stack, use `node scripts/start.mjs --demo -d`. Frontend files need an API image rebuild even though they have no separate frontend build tool. Refresh the browser after deployment; use Ctrl+Shift+R if it still displays an old asset.
+
+For `.env` changes, `docker compose --profile demo up -d` recreates services whose resolved configuration changed. A plain `docker compose restart` does not load new container environment values. Keep the existing database password consistent with its initialized volume; changing `POSTGRES_PASSWORD` does not change an existing PostgreSQL role's password.
+
+## Export and preserve data
+
+Export all current documents with every retained cleaned version:
+
+```powershell
+New-Item -ItemType Directory -Force artifacts | Out-Null
+docker compose exec -T api node scripts/export.mjs
+docker compose cp api:/app/artifacts/documents.json artifacts/documents.json
+```
+
+The first command creates a host output directory. The exporter runs inside the API container; the copy command brings its file onto your computer. Containers and your checkout have separate filesystems.
+
+The JSON contains `exportedAt` and a `documents` array. Each document includes structured content, fields, links, source identity, current version, and a `versions` array of cleaned snapshots. This is a sample-data export, not a complete database/raw-response/queue backup. It includes all sources, so separate real data from fixtures before preparing submission data. Source licenses also apply to exports.
+
+Check counts in PowerShell:
+
+```powershell
+$export = Get-Content -Raw -Encoding UTF8 artifacts/documents.json | ConvertFrom-Json
+$export.documents | Group-Object site | Select-Object Name, Count
+$export.documents | Where-Object { $_.versions.Count -gt 1 } | Select-Object title, url
+```
+
+After `npm.cmd ci`, you can alternatively run `node scripts/export.mjs` on the host; it logs in through the API using `.env` and writes directly to host `artifacts/`. Set `API_URL` if your API uses a different address.
+
+### Persistence and database inspection
+
+PostgreSQL/Redis named volumes retain data across ordinary restarts and `down`. Keep `.env` separately so the initialized database credentials remain available. `artifacts/` is gitignored; preserve needed exports and evidence elsewhere before deleting it or replacing containers.
+
+Open a PostgreSQL console with the configured user/database:
+
+```powershell
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+Useful read-only queries:
+
+```sql
+SELECT s.name, count(v.page_id) AS stored_documents
+FROM sites s LEFT JOIN pages p ON p.site_id=s.id
+LEFT JOIN document_versions v ON v.page_id=p.id AND v.version=p.current_version
+GROUP BY s.id, s.name ORDER BY s.name;
+
+SELECT status, count(*) FROM crawl_tasks GROUP BY status;
+SELECT count(*) FROM outbox_events WHERE published_at IS NULL;
+```
+
+Use `\q` to leave psql. Avoid manual frontier/queue mutations; normal API actions preserve the transactional invariants.
+
+For a PostgreSQL backup, create the binary dump inside its container and copy it out rather than piping binary data through PowerShell:
+
+```powershell
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/league-archive.dump'
+docker compose cp postgres:/tmp/league-archive.dump artifacts/league-archive.dump
+```
+
+That dump covers PostgreSQL, including raw responses and versions; it does not back up Redis. Quiesce API writes/workers if you need matching database/queue state. Test restoration in a separate database before relying on any backup. Disaster recovery after loss of durable queue/database storage is outside Phase 1's tested guarantees.
+
+**Destructive reset:** `docker compose --profile demo down --volumes` deletes the project's database and Redis volumes. Run it only when you deliberately want to erase stored sources, documents, history, accounts, and queue state. It is not a normal troubleshooting step.
+
+## Use the API
+
+Log in through the frontend, then open **API docs** at `http://localhost:3000/docs/`. Swagger uses the same browser session. `/openapi.json` provides the specification. `/health` is public; data endpoints require authentication. Sessions expire after one hour.
+
+For scripts, log in and send a bearer token. This PowerShell example prompts for credentials without putting your password directly in the command:
+
+```powershell
+$credentials = Get-Credential -Message 'League Archive account'
+$loginBody = @{ email = $credentials.UserName; password = $credentials.GetNetworkCredential().Password } | ConvertTo-Json
+$session = Invoke-RestMethod -Uri http://localhost:3000/auth/login -Method Post -ContentType 'application/json' -Body $loginBody
+$headers = @{ Authorization = "Bearer $($session.token)" }
+Invoke-RestMethod -Uri 'http://localhost:3000/documents?limit=20' -Headers $headers
+Invoke-RestMethod -Uri 'http://localhost:3000/search?q=champion' -Headers $headers
+```
+
+Use Swagger for exact request/response schemas and the [README route table](../README.md#api-and-ui). Collection queries accept `limit`/`offset`; documents/search also accept `siteId`. API pagination permits at most 100 rows per request.
+
+## Develop with workspace terminals
+
+Use Docker for normal operation. For the earlier `npm -w` workflow with hot reload, keep database/Redis in Docker and run API/worker on the host.
+
+1. Start the stack normally so migrations and dependencies are ready, then stop its application processes:
+
+   ```powershell
+   docker compose stop api worker
+   npm.cmd ci
+   npm.cmd run build:packages
+   ```
+
+2. Check host connection values in `.env`: `DATABASE_URL` must point to `localhost:5433` with your existing PostgreSQL user/password/database, and Redis must use `REDIS_HOST=localhost`, `REDIS_PORT=6379`. Docker-only hostnames `postgres` and `redis` do not resolve on Windows. URL-encode special characters in the database password. Compose supplies its own container connection values independently.
+3. Start two terminals:
+
+   ```powershell
+   # API terminal; also serves the frontend
+   npm.cmd run dev -w @scraper/api
+   ```
+
+   ```powershell
+   # Worker terminal
+   npm.cmd run dev -w @scraper/worker
+   ```
+
+4. Open `http://localhost:3000`. There is no frontend `-w` command: refresh after editing `apps/web/public/`. The API/worker `tsx watch` commands reload their application source. Rebuild shared packages and restart the apps after shared-package changes.
+
+Native browser workers also need a host Chromium installation:
+
+```powershell
+npx.cmd playwright install chromium
+```
+
+Docker's browser installation is not shared with your host. The internal fixture aliases such as `fixture-static` also work only inside Docker. For native worker tests, add a source using `http://localhost:8081/static/` (or `/browser/` with browser mode, or `/catalog/`) and explicitly include `localhost` in `LOCAL_CRAWL_HOSTS`. Only one localhost source can exist at a time because hostnames are unique. Do not mix host-local sources with Docker workers, where localhost refers to the worker container itself. Docker is the simpler workflow for all three fixtures together.
+
+Stop host API/worker terminals before resuming the Docker application services to avoid port conflicts and workers consuming tasks with the wrong network configuration.
+
+### Checks
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd test
+```
+
+Database/Redis integration tests are enabled with `TEST_DATABASE_URL` and `TEST_REDIS_URL`; use host-accessible addresses. PostgreSQL tests create/drop a uniquely named schema, and limiter tests use unique temporary keys. Without those settings, integration tests are skipped.
+
+Browser UI smoke checks require a running API and searchable documents:
+
+```powershell
+# With fixtures already seeded and crawled
+node scripts/ui-smoke.mjs
+```
+
+The default query is `synthetic`. Set `UI_QUERY` to a word in your existing data if testing a real library. If using installed Edge on Windows, set `$env:BROWSER_CHANNEL='msedge'`; set `$env:API_URL` for another API address. Screenshots are written to `artifacts/ui-*.png`.
+
+## Configuration reference
+
+| Setting                                             | Used for                                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Initial database settings and Compose connections                                        |
+| `DATABASE_URL`                                      | Native app database connection; Compose supplies its own value                           |
+| `REDIS_HOST`, `REDIS_PORT`                          | Native app Redis connection; Compose uses its service hostname                           |
+| `API_PORT`                                          | Host-facing API/frontend port; default 3000                                              |
+| `JWT_SECRET`                                        | Session signing secret; at least 32 characters. Changing it invalidates existing tokens. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`                     | Initial admin account                                                                    |
+| `VIEWER_EMAIL`, `VIEWER_PASSWORD`                   | Initial viewer account; email must differ from admin                                     |
+| `COOKIE_SECURE`                                     | `false` for local HTTP; use `true` with HTTPS deployment                                 |
+| `CRAWLER_USER_AGENT`                                | Descriptive bot name/version and contact address                                         |
+| `LOCAL_CRAWL_HOSTS`                                 | Explicit trusted local hosts allowed to use private addresses/nonstandard ports          |
+| `WORKER_CONCURRENCY`                                | Jobs per worker container, 1–16; default 2                                               |
+| `API_URL`                                           | API address for helper scripts; overrides localhost/API_PORT                             |
+| `ENV_FILE`                                          | Alternate settings file for helper scripts; Compose itself needs `--env-file`            |
+| `COMPOSE_PROJECT_NAME`                              | Stack name; benchmark/crash helpers must target the same project as the API              |
+
+The default Compose ports bind to loopback. Public hosting, TLS, and production deployment require additional configuration; the local start command is not a public deployment.
+
+## Troubleshooting
+
+| Symptom                                                | Check and action                                                                                                                                                                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend does not open                                 | Check Docker is running, `docker compose ps -a`, API logs, and `API_PORT`; run `/health` to distinguish a browser problem from service failure.                                                                        |
+| UI still looks old                                     | Rebuild the API image, then refresh. Editing the checkout alone does not update a running image.                                                                                                                       |
+| Source saved but no documents                          | Saving only configures it. Start a crawl, inspect its task breakdown, and choose **View documents**.                                                                                                                   |
+| All counters stay pending                              | Check active workers, PostgreSQL/Redis health, worker startup errors, and pending outbox count.                                                                                                                        |
+| Progress reaches 100% but documents are fewer          | The limit/progress count URLs, including skips, failures, 304s, and removals. Read the breakdown.                                                                                                                      |
+| `Private and reserved addresses are not crawl targets` | Verify DNS/VPN/proxy answers and the hostname. Update older code to commit `a5099ed` or later and rebuild API/worker; that fixed a rule falsely rejecting public IPv4. Keep actual private-address protection enabled. |
+| `Disallowed by robots.txt`                             | Expected policy enforcement. Choose an allowed path or another source; changing fetch strategy does not override robots.                                                                                               |
+| `robots.txt returned ...` or a network error           | Page content was not fetched. Wait for retry or resolve connectivity; rules refresh after the one-hour cache expires.                                                                                                  |
+| No readable content blocks / `Document rejected`       | Inspect raw HTML. Verify content selector, HTTP versus browser strategy, and ready selector. Exclude irrelevant file pages. Correct the existing source, then retry affected jobs.                                     |
+| JavaScript page has only a title or shell              | The ready selector may appear before data loads, or a required script/API host is blocked. Inspect requests and approve only necessary resource hosts.                                                                 |
+| 429 / 503 / timeout                                    | Allow backoff and Retry-After; lower the rate if appropriate. More workers do not remove site limits.                                                                                                                  |
+| HTTP 403 or CAPTCHA                                    | Do not bypass the restriction. Check permission and pick another source if necessary.                                                                                                                                  |
+| Page limit was not reached                             | Check depth, same-origin boundaries, link pattern, robots restrictions, and whether links are present in the chosen fetching strategy.                                                                                 |
+| Search returns nothing                                 | Clear keywords and source filter. Search only stored, current, nonremoved content; blank browsing also shows removed documents.                                                                                        |
+| No new version after re-crawl                          | Cleaned content has not changed, or a validator returned 304; this is expected deduplication.                                                                                                                          |
+| Cannot log in after changing `.env` password           | Existing stored passwords are not reset by account seeding. Use the original account password or deliberately administer the account in PostgreSQL; do not erase the database merely to change a password.             |
+| 401 after working for a while                          | Session may have expired or JWT secret changed. Log in again.                                                                                                                                                          |
+| 409 on start/retry                                     | Another crawl for the source is active, or the job was already retried. Inspect the current run.                                                                                                                       |
+| Native app says `ENOTFOUND postgres` / `redis`         | Use localhost and the published ports in host settings; those names are Docker service names.                                                                                                                          |
+| Native browser executable missing                      | Install host Chromium with Playwright, or run the packaged Docker worker.                                                                                                                                              |
+| Export cannot be found on your computer                | A container export is inside `/app/artifacts/`; use the copy command above.                                                                                                                                            |
+| Docker CLI hangs while the app still responds          | Check Docker Desktop and `docker context ls`. Container processes can keep running while the management API is unresponsive. Preserve volumes; investigate Docker Desktop before resetting anything.                   |
+
+## Benchmarks and assignment evidence
+
+Use the local fixtures, not a public website at the fixture's test rate. With no other crawl active and host dependencies installed:
+
+```powershell
+node scripts/benchmark.mjs
+node scripts/faults.mjs --crash
+```
+
+The benchmark changes the actual worker service to 1, 2, then 4 replicas and measures the same 601 existing pages. It writes JSON/CSV and leaves four workers running. The crash suite needs at least two replicas and deliberately kills a worker from the configured stack. It exercises 429, timeout, permanent failure/retry, recovery, changed content, and removal against the static fixture. It updates fixture state as part of those scenarios.
+
+Set `ENV_FILE`, `API_URL`, and `COMPOSE_PROJECT_NAME` consistently when targeting another stack. Python plus matplotlib can plot benchmark results with `python scripts/plot-benchmark.py`; Python is not needed to run the scraper.
+
+Follow [demo.md](demo.md) for the recording sequence, [the working report](phase-1-report.md) for architecture/measured evidence, and [Phase 2 notes](phase-2-notes.md) before extending the data model. The submission still needs three permitted real websites meeting the static/JavaScript/pagination requirements, at least 100 real cleaned documents per site with retained changes, the final PDF report, and a narrated video. Local fixtures and their exports remain development evidence.

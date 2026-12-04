@@ -2,6 +2,8 @@
 
 A TypeScript crawler for League of Legends champions, items, and related reference material. PostgreSQL owns the crawl frontier and versioned documents; BullMQ distributes work across independent worker containers. Extraction uses Cheerio rules, with Playwright only for sites configured for browser fetching.
 
+**New here? Read the [complete usage and operations guide](docs/user-guide.md).** It covers startup, the frontend, sources, crawls, results, logs, exports, troubleshooting, and the workspace development workflow. The UI also includes a **How to use** screen.
+
 ## Start
 
 Install Node.js 26 and Docker with Compose, then run from the repository root:
