@@ -25,9 +25,11 @@ for (const [address, prefix] of [
   ["fc00::", 7],
   ["fe80::", 10],
   ["ff00::", 8],
-  ["::ffff:0:0", 96],
 ] as const)
   blocked.addSubnet(address, prefix, "ipv6");
+
+// BlockList applies IPv4 rules to mapped IPv6 addresses too. Blocking the whole
+// ::ffff:0:0/96 range would therefore also block every ordinary IPv4 address.
 
 export class UrlPolicy implements IUrlPolicy {
   constructor(private readonly _localHosts: string[] = []) {}

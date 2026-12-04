@@ -40,6 +40,8 @@ Add approved sources in the admin **Sources** screen. Configure a seed URL, HTTP
 
 Before crawling a real source, set a real contact address in `CRAWLER_USER_AGENT`, review that source's terms, and choose a conservative rate. The application checks robots.txt for every fetched URL and honors Crawl-delay. A missing robots file allows crawling; access-denied rules block it; network/server errors cause retry rather than permission to proceed. Robots files are cached in Redis for one hour.
 
+Request order is address validation, robots rules, a shared rate-limit slot, then page content. Saving a source validates its address without fetching its HTML; workers read robots rules when crawling starts and evaluate them for every URL, including redirects. `LOCAL_CRAWL_HOSTS` is only for trusted local fixtures; public websites do not need that exception.
+
 The League theme is confirmed. Start with the [League source shortlist](docs/site-selection.md); the three live domains, their permissions, and the real-site data collection still need to be finalized. See [the report](docs/phase-1-report.md) for the evidence checklist. No live site is silently approved or crawled at startup.
 
 ## API and UI
