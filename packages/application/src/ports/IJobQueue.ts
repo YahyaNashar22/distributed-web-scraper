@@ -3,5 +3,5 @@ export interface DemoJobData {
 }
 
 export interface IJobQueue<TData> {
-  enqueue(data: TData): Promise<string>;
+  enqueue(data: TData, jobId?: string): Promise<string>;
 }

@@ -28,3 +28,13 @@ export {
 } from "./errors/ApplicationError.js";
 
 export { calculateContentHash } from "./utils/contentHash.js";
+export {
+  StartCrawlUseCase,
+  StartCrawlSchema,
+} from "./use-cases/StartCrawlUseCase.js";
+export type { ISite, FetchStrategy } from "./models/ISite.js";
+export type { ICrawlTask, CrawlTaskStatus } from "./models/ICrawlTask.js";
+export interface CrawlJobData {
+  taskId: string;
+}
+export const CRAWL_QUEUE_NAME = "crawl-tasks";

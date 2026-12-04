@@ -35,8 +35,12 @@ export class BullMQJobQueue<TData> implements IJobQueue<TData> {
     await this._queue.waitUntilReady();
   }
 
-  public async enqueue(data: TData): Promise<string> {
-    const job = await this._queue.add(this.jobName, data);
+  public async enqueue(data: TData, jobId?: string): Promise<string> {
+    const job = await this._queue.add(
+      this.jobName,
+      data,
+      jobId ? { jobId } : {},
+    );
 
     if (!job.id) {
       throw new Error("Job was created without id");
