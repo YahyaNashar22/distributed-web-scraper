@@ -1,26 +1,32 @@
-# Phase 1 implementation report
+# League Archive - Phase 1 report
 
-**Audit draft, December 4, 2026. The implementation is validated locally; the required three-source dataset and source-compliance evidence remain incomplete. See [submission-checklist.md](submission-checklist.md) for the delivery gate.**
+Prepared December 4, 2026. This report describes the delivered implementation and the three-source sample. The video was waived by the user's updated delivery requirement. Source rights and runtime limits remain part of the handoff.
 
-## Theme and site selection
+## Theme and source selection
 
-The project collects League of Legends reference knowledge: champions, abilities, items, and related game concepts. Keeping these concepts consistent across sources will support cross-source retrieval in Phase 2.
+League Archive collects League of Legends reference knowledge: champions, abilities, items and related game mechanics. It preserves structured content and provenance for cross-source retrieval in Phase 2. Source language and game-patch context must remain visible when comparing records.
 
-The selected websites are [League Wiki](https://wiki.leagueoflegends.com/en-us/Item), [League of Items](https://leagueofitems.com/faq), and [MOBAFire](https://www.mobafire.com/league-of-legends/build). Selection does not establish permission or the required site behavior. League Wiki has static reference articles; League of Items needs a raw-versus-rendered comparison to establish the JavaScript requirement; MOBAFire exposes a paginated guide index in the research browser but the crawler's direct request returned a 403 block page. No bypass was attempted. See the [source review](site-selection.md) for terms and remaining checks.
+| Role                      | Selected website                                                               | Evidence                                                                                                                                      | Stored documents                             | Sample |
+| ------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------ |
+| A: static                 | [League Wiki](https://wiki.leagueoflegends.com/en-us/Item)                     | Article content in raw HTML; selector fields for name, stats, cost and license                                                                | 123, including 115 with the reviewed profile | 100    |
+| B: JavaScript             | [La Enciclopedia del Invocador](https://lol-encyclopedia.vercel.app/champions) | Raw index has zero champion links; guarded browser rendering discovers 172. A 115-page browser crawl completed without failures               | 115                                          | 100    |
+| C: pagination, 500+ pages | [League of Data Base](https://league-of-data-base.com/en/items)                | Catalogue has a Next link and 72 pages for 858 entries; crawler followed pages 2 through 10 and stored 620 distinct successful HTML responses | 620                                          | 100    |
 
-The demo profile provides three explicitly synthetic sources on separate local hostnames. One serves static HTML, one renders its main content with JavaScript, and one exposes 600 paginated pages. They make failure tests and benchmarks repeatable without creating traffic on real services. They do not fulfill the requirement for three real websites or 100 real documents per source.
+The JSON sample contains exactly 300 current documents with selector fields and all their retained versions. Seventy-nine sampled Wiki documents have history, including the Item article with three versions. Version 2 added reviewed selector fields; version 3 preserved definition lists as term/value tables. These reflect richer extraction, not a claim that the remote source changed. Actual content-change, unchanged-content and removal behavior were verified with controlled local fixtures as allowed by section 2.3. Old versions remain queryable through the API and UI.
 
-Before submission, record the following for each chosen domain:
+The browser source publishes in Mexican Spanish; the other two sources are English. Spanish text is kept as published, with source language recorded in the export. No LLM or AI extraction/translation is used. Phase 1 search supports keyword and champion-name lookup; it does not translate cross-language queries.
 
-| Source          | Required behavior                                       | Terms/permission evidence                                           | robots rules and rate                                        | Collected documents                        |
-| --------------- | ------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------ |
-| League Wiki     | Mostly static HTML                                      | Saved page footer: CC BY-SA 3.0; source URLs and license retained   | Robots checked per fetch; shared 0.5 request/s               | 123 stored, 115 in reviewed-profile sample |
-| League of Items | JavaScript-rendered content, still to prove             | Reuse permission unverified                                         | Seed allowed by reviewed robots; current setting 1 request/s | 97                                         |
-| MOBAFire        | Pagination/infinite scroll, 500+ pages, still to verify | Personal downloads permitted with notice; redistribution restricted | Seed allowed by reviewed robots, but content returns 403     | 0                                          |
+The original League of Items collection remains in the full local archive but is excluded from the submission sample. MOBAFire was replaced after its guide index returned HTTP 403. No block, login, paywall or CAPTCHA was bypassed. Synthetic fixtures are used only for repeatable failure tests and scaling measurements; they are not counted as live-source documents.
 
-The Wiki profile was refined to extract name, stats, cost and the page license notice, and to exclude namespaced/query links from discovery. Its bounded full crawl completed all 115 tasks with no failures. The archive now holds 220 documents and 310 versions: 123 Wiki documents, of which 115 use the reviewed profile and 90 have retained history, plus 97 League of Items documents. The Wiki history reflects an extraction-profile change, not evidence that the remote source text changed. Actual changed-content/removal behavior was verified with controlled local fixtures, which section 2.3 expressly permits.
+## Source compliance and provenance
 
-The League of Items source still has no selector fields and includes a 15-character rune index. A guarded raw/rendered comparison of `/items` found no additional text, lists or tables after JavaScript ran, so this probe did not establish the required JS content. Earlier Wiki file/category records remain in the archive; the separate 115-document Wiki sample includes only records from the reviewed profile, with attribution and a CC BY-SA 3.0 notice. Inspect each final source sample for semantic completeness as well as schema validity.
+The [source review](site-selection.md) records policy URLs, scope and collection settings. The applied profiles and machine-readable notices are in [submission-sites.json](../config/submission-sites.json); exact counts, crawl IDs, timestamps, followed pagination URLs and raw/rendered hashes are in [source-validation.json](benchmarks/source-validation.json).
+
+Wiki article paths were allowed by robots rules for the project bot; namespace and query links are excluded from new discovery. The browser source's robots URL returned 404, treated as no REP restrictions. Its navigation scope is limited to champion pages, with `ddragon.leagueoflegends.com` explicitly approved for the public data requests the page needs. Data Base's robots allows the English item catalogue, detail pages and pagination links; accounts, APIs, builds, donations, other languages and alternate patch paths are outside the configured scope.
+
+A descriptive bot uses the public project issues URL as its contact. The shared rates are 0.5 requests/second for Wiki and 1 request/second for each new source. These are project settings, not published site limits. Stricter robots Crawl-delay takes precedence. The same hostname limit applies across worker containers and to browser network resources. Public fresh scripts may be served from Redis without a new network slot, but cached resources still pass address and robots checks.
+
+Wiki page footers identify text as [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Source titles, URLs, attribution, license notices and the cleaning/adaptation notice are retained. Wiki text adaptations keep that license; media are omitted. The other sources display Riot Data Dragon game content. Data Base's [terms](https://league-of-data-base.com/en/legal/terms) and [legal notice](https://league-of-data-base.com/en/legal/notice), and the Encyclopedia's [published project documentation](https://github.com/AlexMdz5620/LoL-encyclopedia), were reviewed. Public encyclopedia access is used for this noncommercial educational fan project under the conditions of Riot's [fan-content policy](https://www.riotgames.com/en/legal) and applicable terms. No site code, artwork, accounts or user builds are redistributed. Those game-content rights are not relicensed under the repository's ISC license or a new Creative Commons grant. Riot Games does not endorse or sponsor League Archive.
 
 ## Architecture
 
@@ -112,9 +118,11 @@ Search uses a stored PostgreSQL tsvector and GIN index with title weighting, web
 
 Unit tests use saved HTML and robots rules. PostgreSQL integration tests exercise duplicate completion, unchanged/changed versions, explicit removals, stored links and raw fetches, indexed search, dead letters and retry fencing. A Redis integration test acquires slots through independent limiter instances. API tests verify login, cookies and viewer/admin boundaries. Browser smoke checks cover login, navigation, role controls and mobile width.
 
-The final API and Chromium worker images passed the container smoke driver for all three fixture strategies, incremental deduplication, authentication, roles, raw storage, search and versions. Desktop/mobile UI checks passed against the containerized API, and the API image exported 607 synthetic documents with retained history. The local quality suite passed 55 unit/integration tests across 14 files, including public/private address regression checks, robots-before-content ordering and validated email/HTTPS crawler contacts, plus type checking, compilation and lint; npm audit reported no vulnerabilities. GitHub quality and container jobs passed on commit `5847c39`. Benchmark and failure instructions are in [demo.md](demo.md).
+The quality suite passed 69 unit/integration tests across 15 files, including URL/robots policy, change detection, saved-HTML cleaning, definition lists, PostgreSQL/Redis behavior, authentication and public-script cache freshness/privacy. Lint, type checking and container compilation passed; the runtime dependency audit reported no vulnerabilities. GitHub CI runs quality checks, image builds and container fixture smoke checks on each push. The worker browser-policy driver verifies shared script reuse, robots enforcement on cache hits and blocked redirects. Desktop/mobile UI checks passed against the running container, including admin/viewer roles, source filters, search, raw HTML, fields, versions and 320-pixel width. Live crawls completed 115/115 browser tasks and 620/620 paginated-source tasks with no failures. See the [CI workflow](https://github.com/YahyaNashar22/distributed-web-scraper/actions/workflows/ci.yml), [source evidence](benchmarks/source-validation.json) and [demo instructions](demo.md).
 
 The service is configured for local development. Public deployment needs HTTPS and secure cookies. Approved source hosts are DNS-checked against private/reserved addresses; a deployment requiring strong protection against DNS rebinding should also enforce egress rules outside the application. There is no CAPTCHA bypass, authenticated-site scraping, PDF extraction or autoscaling. Tables satisfy the extra content-type requirement. Infrastructure backups and disaster recovery after losing Redis/PostgreSQL storage are outside this implementation.
+
+HTTP redirects are guarded individually. Browser redirects are rejected, including script/resource redirects, because Playwright routing does not reliably intercept every redirect hop; use canonical URLs. Browser navigation is bounded at 120 seconds plus a 15-second ready-selector wait, while individual routed network requests have a 15-second timeout. Fresh contexts do not share cookies or logins. Only explicitly public JavaScript with positive freshness may enter the shared cache: at most 512 KB per response and one hour, respecting response age, shorter shared-cache lifetimes, privacy/no-store directives and Vary. HTML and live data are not cached by that adapter.
 
 ## Measured local evidence
 
@@ -128,15 +136,21 @@ On December 4, 2026, Docker Desktop provided 16 virtual CPUs and 31.2 GiB of mem
 
 ![Measured local HTTP crawling throughput](benchmarks/benchmark.svg)
 
-These measurements used the final worker image in separate containers and exercised HTTP fetching; browser rendering was validated separately. The observed four-worker throughput was about 4.86 times the one-worker throughput, but single-run timings do not establish steady-state or linear scaling. Saturation was not observed. The configured host rate caps throughput at 6,000 requests/minute regardless of further worker increases; transaction serialization, parsing, dispatch and network overhead also limit gains.
+These dated measurements used separate worker containers and exercised HTTP fetching; browser rendering was validated separately. They were collected before the definition-list and browser-cache updates. The HTTP fixture has no definition lists, and the script cache affects browser requests only. They are retained as controlled fixture measurements, not new live-source performance claims. The observed four-worker throughput was about 4.86 times the one-worker throughput, but single-run timings do not establish steady-state or linear scaling. Saturation was not observed. The configured host rate caps throughput at 6,000 requests/minute regardless of further worker increases; transaction serialization, parsing, dispatch and network overhead also limit gains.
 
 The container failure suite passed: a two-second Retry-After recovered in 2.40 s; a timeout followed by retry recovered in 16.59 s; a permanent failure and admin retry completed in 4.57 s; killing the active worker recovered its task without duplicate versions in 51.06 s; changed-content/removal history checks passed. See the [raw measurements](benchmarks/benchmark.json), [CSV](benchmarks/benchmark.csv), and [failure evidence](benchmarks/faults.json).
 
-## Submission evidence still needed
+## Delivered artifacts and operation
 
-- Resolve permission/access and verify the required static/browser/pagination behaviors for the three [selected sources](site-selection.md).
-- Collect and export at least 100 real cleaned documents from each source, with retained version changes.
-- Include the local results and chart above in the final PDF; rerun if deployment or benchmark configuration changes.
-- The user stated on December 4 that the video is no longer needed. It is omitted from the active delivery checklist; the original assignment PDF requests one.
-- Replace this working report's pending evidence with verified results and export the final report to PDF.
-- Push the commits and confirm the remote CI run passes.
+The repository includes setup/scaling instructions, the complete operations guide, source profiles and evidence, measured benchmark data/chart, fault evidence, this report and its rendered PDF. The separately packaged sample contains 100 documents per selected source, their fields, links, hashes, timestamps and retained versions, plus source notices. It omits legacy and synthetic sources.
+
+```sh
+node scripts/start.mjs --demo -d
+node scripts/register-sources.mjs
+node scripts/export.mjs --submission
+node scripts/check-submission.mjs artifacts/submission/documents.json
+```
+
+Registration does not start crawls. A clean checkout has an empty archive: use the admin dashboard to collect the configured sources before exporting, or inspect the delivered sample JSON. `node scripts/export.mjs` remains the full-archive export. For Docker-only operation, run the helper scripts through `docker compose exec -T api node ...` and copy generated files out of `/app/artifacts/` as explained in the [usage guide](user-guide.md).
+
+The video was omitted per the user's updated requirement. Autoscaling is an optional bonus and is not implemented. The four original dead letters remain visible as historical failures; they were not erased to make the dashboard appear successful. The selected-source validation crawls have zero failures.

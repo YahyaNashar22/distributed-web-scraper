@@ -4,7 +4,7 @@ A TypeScript crawler for League of Legends champions, items, and related referen
 
 **New here? Read the [complete usage and operations guide](docs/user-guide.md).** It covers startup, the frontend, sources, crawls, results, logs, exports, troubleshooting, and the workspace development workflow. The UI also includes a **How to use** screen.
 
-For delivery, use the [submission audit and remaining requirements](docs/submission-checklist.md). The implementation is validated locally; the required three-source dataset is still incomplete. Run `node scripts/check-submission.mjs` after exporting to check the selected-source data without crawling.
+For delivery, use the [submission checklist](docs/submission-checklist.md), [report](docs/phase-1-report.md), and [source evidence](docs/site-selection.md). The focused export selects 100 real detail documents from each configured submission source and retains their versions and attribution.
 
 ## Start
 
@@ -46,7 +46,9 @@ Before crawling a real source, set a real contact address in `CRAWLER_USER_AGENT
 
 Request order is address validation, robots rules, a shared rate-limit slot, then page content. Saving a source validates its address without fetching its HTML; workers read robots rules when crawling starts and evaluate them for every URL, including redirects. `LOCAL_CRAWL_HOSTS` is only for trusted local fixtures; public websites do not need that exception.
 
-The selected sources are League Wiki, League of Items and MOBAFire. The [source review](docs/site-selection.md) records the verified Wiki profile and the remaining access, permission and site-behavior gaps. See [the report](docs/phase-1-report.md) for the evidence checklist. No live site is silently approved or crawled at startup.
+The selected sources are League Wiki (static), La Enciclopedia del Invocador (JavaScript, Spanish), and League of Data Base (paginated, more than 500 verified pages). Their profiles and source notices are in [submission-sites.json](config/submission-sites.json). Read the [source review](docs/site-selection.md), set your contact, then run `node scripts/register-sources.mjs` to register missing profiles. Registration does not crawl or overwrite existing sources. No live source is silently registered or crawled at startup.
+
+After collecting the selected sources, run `node scripts/export.mjs --submission`, then `node scripts/check-submission.mjs artifacts/submission/documents.json`. Ordinary `node scripts/export.mjs` still exports the full archive. Source content retains its original rights; the code license does not relicense game data.
 
 ## API and UI
 

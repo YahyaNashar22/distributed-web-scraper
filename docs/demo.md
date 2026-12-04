@@ -62,6 +62,8 @@ node scripts/export.mjs
 
 The JSON export includes the current document and every retained version. Check that each of the three real sites contributes at least 100 documents and that a page has multiple versions. Keep synthetic fixture exports separate from real-site submission data.
 
+For the delivered three-source sample, use `node scripts/export.mjs --submission`, then `node scripts/check-submission.mjs artifacts/submission/documents.json`. It selects 100 reference/detail documents per configured source with attribution and version history. Registration is available through `node scripts/register-sources.mjs`; see [the source review](site-selection.md). The user waived the video, so the recording sequence below is optional reference material.
+
 ## Suggested recording order (at most ten minutes)
 
 1. Show one-command startup, dependency health, and login as admin/viewer.

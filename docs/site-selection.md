@@ -1,25 +1,54 @@
-# League source selection
+# Selected League sources
 
-Reviewed December 4, 2026. The user selected the three sources below. Their permission and required behavior checks remain separate from that selection. The local archive currently contains League Wiki and League of Items; MOBAFire is not configured. A fresh checkout starts with no live sources.
+Reviewed December 4, 2026. The submission uses the three profiles in [submission-sites.json](../config/submission-sites.json). All cover League of Legends champions, items or game mechanics. English and Mexican Spanish are preserved as published; no AI extraction or translation is used.
 
-| Candidate                                                           | Useful material                                        | Assignment fit and remaining check                                                                                                                                                                                     |
-| ------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [League Wiki](https://wiki.leagueoflegends.com/en-us/Items)         | Champion abilities, items, mechanics, lists and tables | Candidate for static extraction. Verify current robots rules, content reuse terms, selectors and the reachable page count.                                                                                             |
-| [League of Items](https://leagueofitems.com/faq)                    | Item/champion statistics and build information         | Candidate for browser extraction. Its item index exposed only the page shell in the research fetch; compare raw HTML with rendered content before claiming JavaScript is required. Verify robots rules and permission. |
-| [MOBAFire guides](https://www.mobafire.com/league-of-legends/build) | Champion build guides, items and runes                 | The guide index exposes numbered pages and a Next link. Verify at least 500 reachable, relevant pages and obtain appropriate permission for the planned dataset use.                                                   |
+| Role                         | Source                                                                         | Verified behavior                                                                                                                                                             | Shared host rate    |
+| ---------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| A: static HTML               | [League Wiki](https://wiki.leagueoflegends.com/en-us/Item)                     | Item/reference text is present in the HTTP response; name, stats, cost and license selectors checked against saved HTML                                                       | 0.5 requests/second |
+| B: JavaScript                | [La Enciclopedia del Invocador](https://lol-encyclopedia.vercel.app/champions) | Raw index has zero champion links; guarded Chromium/Edge rendering discovers 172 champion links. Detail pages preserve Spanish names, subtitles, roles and narrative blocks   | 1 request/second    |
+| C: pagination and 500+ pages | [League of Data Base](https://league-of-data-base.com/en/items)                | Catalogue has 858 entries, 72 catalogue pages and a real Next link; pages 1 and 2 differ. The crawler followed pagination and collected more than 500 distinct HTML documents | 1 request/second    |
 
-A direct robots check using the configured crawler agent allowed the candidate paths `/en-us/Items` on League Wiki, `/items` on League of Items, and `/league-of-legends/build` on MOBAFire. League Wiki's `/en-us/Special:AllPages` and MOBAFire's `/ajax/` were disallowed. These were policy checks only; no page content was collected. The crawler checks each URL separately, so permission for a seed does not imply permission for all discovered links.
+The rates above are project settings, not limits published by the sites. Workers share one Redis limiter per hostname, including browser network resources. More worker containers do not multiply a host's rate. Any stricter robots Crawl-delay takes precedence. Exact crawl results and raw/rendered hashes are in [source-validation.json](benchmarks/source-validation.json).
 
-MOBAFire's [user agreement](https://www.mobafire.com/user-agreement) permits personal, noncommercial downloads with its copyright notice, while restricting other copying and redistribution. Do not assume a published dataset is covered. League of Items reuse permission/rate limits remain unverified. League Wiki's [robots file](https://wiki.leagueoflegends.com/robots.txt) points to [licensing information](https://meta.weirdgloop.org/w/Meta:Copyrights). The saved League Wiki page footer identifies its text license as [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); retain source attribution, license information and a notice of cleaning/adaptation in distributed text exports. Media have separate terms and are not included in the cleaned sample.
+## Robots and allowed scope
 
-During the submission audit, a direct request to MOBAFire's guide index returned HTTP 403 with a bot-block page. No bypass was attempted. Its robots file remained reachable. Access and dataset redistribution must be resolved before this is a working third source. The Weird Gloop licensing page was reachable directly and says to confirm the specific wiki's footer license; its default license must not be assumed to apply to League Wiki.
+- Wiki: [robots.txt](https://wiki.leagueoflegends.com/robots.txt) permits the selected article paths for the descriptive project bot. Discovery excludes namespace pages such as File, Category and Special, as well as query links. Old out-of-scope records are retained in the full archive and excluded from the focused sample when they lack reviewed selector fields.
+- Encyclopedia: `/robots.txt` returned 404, treated as no REP restrictions. Only `/champions` and individual `/champions/ID` navigation are in scope. `ddragon.leagueoflegends.com` is explicitly approved for the public data requests the page needs; its resources still pass address, robots and shared-rate checks. Images, fonts, stylesheets and unapproved third-party hosts are blocked.
+- Data Base: [robots.txt](https://league-of-data-base.com/robots.txt) allows `/en/items` and its `?page=N` links. The profile excludes accounts, APIs, donations, builds, other languages and alternate patches. The English current-patch sitemap advertised 1,086 URLs; the 500-page evidence comes from actual crawl storage, not that advertised count alone.
 
-The applied [Wiki profile](../config/league-wiki.json) completed a bounded 115-page full crawl with no task failures, using a shared half-request-per-second rate. Its selectors were checked against saved HTML before the crawl. The archive retains 123 Wiki records, including earlier records outside the refined profile; the reviewed-profile subset contains 115 documents and retains source/license notices. Do not blindly retry old file-page failures: namespace links are now excluded from new discovery. Pattern changes do not remove old records or pending tasks.
+Saving/registering a source does not fetch its page. The worker validates the destination, checks robots rules and acquires the shared rate slot before content requests. HTTP redirects are checked hop by hop. Browser redirects fail closed because Playwright routing does not reliably intercept every redirect hop; configure canonical browser/resource URLs. No CAPTCHA, login, paywall or bot block was bypassed.
 
-The League of Items `/items` index was fetched through the guarded browser adapter and compared with its saved raw response. Both contained image links without additional cleaned text, paragraphs, lists or tables. This probe did not establish the JavaScript requirement; successful browser navigation alone is insufficient evidence.
+The local contact is `LeagueArchiveBot/1.0 (+https://github.com/YahyaNashar22/distributed-web-scraper/issues)`. Keep that contact monitored or configure your own valid email/HTTPS contact.
 
-For each selected source, record the policy URL/review date, permission basis, seed URL, allowed paths, raw-versus-rendered comparison, content/field selectors, and reachable page count. Start with a small sample at a conservative rate such as one request every two seconds; this is a suggested starting setting, not a published site limit. Honor stricter rules. Only then collect the required 100 real documents per source and demonstrate retained changes.
+## Terms, attribution and content rights
 
-[Riot's official champion directory](https://www.leagueoflegends.com/en-us/champions/) is another reference candidate. Its [robots.txt](https://www.leagueoflegends.com/robots.txt) currently allows public paths, but that alone does not establish reuse or automation permission under [Riot's terms](https://www.riotgames.com/en/terms-of-service).
+Wiki page footers identify text as [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The [publisher's licensing page](https://meta.weirdgloop.org/w/Meta:Copyrights) requires checking each wiki's actual license and retaining attribution. The sample keeps article titles, URLs and license notices, credits Wiki contributors and identifies cleaning/adaptation. Cleaned Wiki text adaptations retain CC BY-SA 3.0. Media have separate rights and are omitted.
 
-For Phase 2, prefer [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) when exact structured champion/item data is needed. Riot documents champion summaries, individual champion details, item data and patch-specific assets. Keep a pinned patch version and provenance. These JSON resources complement the archive; they do not replace the three HTML websites required for Phase 1.
+The Encyclopedia's [published project documentation](https://github.com/AlexMdz5620/LoL-encyclopedia) identifies Riot Data Dragon as the game-data source. Its public pages expose no additional crawling terms; a missing robots file is not a content license. Only public champion content is collected. The site's code and artwork are not redistributed.
+
+Data Base's [terms](https://league-of-data-base.com/en/legal/terms) and [legal notice](https://league-of-data-base.com/en/legal/notice) describe free public encyclopedia access and retain Riot's rights in game data. They do not prohibit the bounded public encyclopedia crawl. The site's CC BY-NC code license does not license its game content; this project does not copy that code or original site design/prose, accounts or builds.
+
+Riot-derived samples are supplied for this noncommercial educational fan project under the conditions of Riot's [fan-content policy](https://www.riotgames.com/en/legal) and applicable terms. They are not offered under the repository's ISC license or a new Creative Commons grant. Riot Games does not endorse or sponsor League Archive. Any later commercial use or broader distribution needs its own rights review. Machine-readable source notices accompany the submission JSON.
+
+## Reproduce the collection
+
+After startup and reviewing the current policies/contact:
+
+```sh
+node scripts/register-sources.mjs
+```
+
+This registers missing profiles and never starts a crawl or overwrites existing records. Use the admin dashboard to run the selected sources. The validation runs used full mode, a 115-page budget for Wiki and the browser source, and a 620-page budget/depth 50 for the paginated source. A page budget counts catalogue URLs too; the submission exporter chooses 100 detail documents per source with fields and retained history.
+
+```sh
+node scripts/export.mjs --submission
+node scripts/check-submission.mjs artifacts/submission/documents.json
+```
+
+The exporter omits catalogue seeds, legacy sources and documents without selector fields; a static seed article with reference content is retained. It writes a separate focused sample; an ordinary export still includes the entire archive.
+
+## Earlier sources
+
+MOBAFire was excluded after its guide index returned a 403 bot block; no bypass was attempted. Its distribution terms were also less suitable for a sample export. Earlier League of Items records and their dead letters remain in the local archive, but are not selected for this submission. Do not confuse historical failures with the new source-validation crawls.
+
+For Phase 2, [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon) remains useful for exact patch-pinned champion/item JSON. It complements these three HTML sources. Preserve source language, patch context and provenance before combining records or making cross-source claims.

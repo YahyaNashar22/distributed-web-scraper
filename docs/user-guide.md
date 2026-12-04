@@ -114,7 +114,7 @@ Keep this synthetic dataset distinct from real-site assignment evidence.
 
 ## Configure a real source
 
-Review the [League source shortlist](site-selection.md). Those are candidates, not automatic permission to crawl or publish their content. Set a real contact address in `CRAWLER_USER_AGENT`, review the site's terms and robots rules, and select a permitted starting page.
+Review the [selected League sources and policy evidence](site-selection.md). The profiles in `config/submission-sites.json` cover static Wiki articles, a JavaScript champion encyclopedia in Spanish, and a paginated item database with more than 500 verified pages. Set a real contact in `CRAWLER_USER_AGENT`, review the current policies, then run `node scripts/register-sources.mjs` to add missing profiles. It does not start crawls or overwrite existing configurations. You can also configure another permitted source in the UI.
 
 Open **Sources → Add an approved source** as an admin.
 
@@ -523,4 +523,4 @@ The benchmark changes the actual worker service to 1, 2, then 4 replicas and mea
 
 Set `ENV_FILE`, `API_URL`, and `COMPOSE_PROJECT_NAME` consistently when targeting another stack. Python plus matplotlib can plot benchmark results with `python scripts/plot-benchmark.py`; Python is not needed to run the scraper.
 
-Follow [demo.md](demo.md) for the recording sequence, [the working report](phase-1-report.md) for architecture/measured evidence, and [Phase 2 notes](phase-2-notes.md) before extending the data model. The submission still needs three permitted real websites meeting the static/JavaScript/pagination requirements, at least 100 real cleaned documents per site with retained changes, the final PDF report, and a narrated video. Local fixtures and their exports remain development evidence.
+Use [the report](phase-1-report.md) for architecture/measured evidence and [the submission checklist](submission-checklist.md) for the final package. Run `node scripts/export.mjs --submission` to select 100 detail documents per selected source, with fields, source notices and retained versions, then `node scripts/check-submission.mjs artifacts/submission/documents.json`. The ordinary export still includes the full archive. Local fixtures remain separate development evidence. The video was waived by the user's updated requirement; [demo.md](demo.md) retains optional demonstration instructions. Read [Phase 2 notes](phase-2-notes.md) before extending the model, particularly the source-language and patch-context limits.

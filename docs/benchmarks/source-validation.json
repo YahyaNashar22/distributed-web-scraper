@@ -1,0 +1,144 @@
+{
+  "checkedAt": "2026-12-04T20:20:24.299Z",
+  "archive": [
+    {
+      "hostname": "league-of-data-base.com",
+      "documents": 620,
+      "documents_with_history": 3,
+      "maximum_version": 2,
+      "with_fields": 620,
+      "documents_with_tables": 610
+    },
+    {
+      "hostname": "leagueofitems.com",
+      "documents": 97,
+      "documents_with_history": 0,
+      "maximum_version": 1,
+      "with_fields": 0,
+      "documents_with_tables": 95
+    },
+    {
+      "hostname": "lol-encyclopedia.vercel.app",
+      "documents": 115,
+      "documents_with_history": 0,
+      "maximum_version": 1,
+      "with_fields": 115,
+      "documents_with_tables": 0
+    },
+    {
+      "hostname": "wiki.leagueoflegends.com",
+      "documents": 123,
+      "documents_with_history": 90,
+      "maximum_version": 3,
+      "with_fields": 115,
+      "documents_with_tables": 61
+    }
+  ],
+  "export": {
+    "wiki.leagueoflegends.com": {
+      "documents": 100,
+      "withFields": 100,
+      "withHistory": 79,
+      "maximumVersion": 3
+    },
+    "league-of-data-base.com": {
+      "documents": 100,
+      "withFields": 100,
+      "withHistory": 0,
+      "maximumVersion": 1
+    },
+    "lol-encyclopedia.vercel.app": {
+      "documents": 100,
+      "withFields": 100,
+      "withHistory": 0,
+      "maximumVersion": 1
+    }
+  },
+  "excludedHosts": ["leagueofitems.com", "www.mobafire.com"],
+  "javascript": {
+    "url": "https://lol-encyclopedia.vercel.app/champions",
+    "rawChampionLinks": 0,
+    "renderedChampionLinks": 172,
+    "rawSha256": "722cba0d4b741a7f9de977a4f7abce51fa8ee73fca993e73b5d24c806d3729c0",
+    "renderedSha256": "0937cf0723b6edc7cc76d48fda67856292cf2a50b77fd0d65345706cfdde5419",
+    "approvedResourceHosts": ["ddragon.leagueoflegends.com"],
+    "language": "es-MX"
+  },
+  "pagination": {
+    "url": "https://league-of-data-base.com/en/items",
+    "advertisedItems": 858,
+    "advertisedCataloguePages": 72,
+    "successful_distinct_html_pages": 620,
+    "followedPages": [
+      {
+        "url": "https://league-of-data-base.com/en/items?page=2",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=3",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=4",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=5",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=6",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=7",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=8",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=9",
+        "status": 200
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items?page=10",
+        "status": 200
+      }
+    ]
+  },
+  "crawls": [
+    {
+      "id": "4813291e-ec9d-441b-8884-c2c1765e63cd",
+      "site": "League of Data Base items",
+      "total": 620,
+      "completed": 620,
+      "failed": 0,
+      "status": "completed",
+      "startedAt": "2026-12-04T20:00:12.518Z",
+      "completedAt": "2026-12-04T20:15:45.306Z"
+    },
+    {
+      "id": "d450ed90-c325-490a-b931-6ea90e155be4",
+      "site": "Summoner Encyclopedia champions (Spanish)",
+      "total": 115,
+      "completed": 115,
+      "failed": 0,
+      "status": "completed",
+      "startedAt": "2026-12-04T20:09:37.977Z",
+      "completedAt": "2026-12-04T20:15:39.487Z"
+    },
+    {
+      "id": "9ca85088-f233-4310-9e11-3628a88ffa73",
+      "site": "League Items",
+      "total": 1,
+      "completed": 1,
+      "failed": 0,
+      "status": "completed",
+      "startedAt": "2026-12-04T20:18:06.878Z",
+      "completedAt": "2026-12-04T20:18:07.763Z"
+    }
+  ],
+  "historyNote": "Wiki version 2 enriched selector fields; version 3 preserves definition-list blocks. These are extraction changes, not claims of remote source edits. Actual content-change/removal behavior is verified by the controlled fault suite."
+}
