@@ -324,6 +324,7 @@ export class ProcessAiJob {
         2,
         payload.siteId,
         rewriteSchema.parse(rewritten.value).relations,
+        "outgoing",
       );
     }
     const graphIds = [
@@ -337,10 +338,11 @@ export class ProcessAiJob {
       graphIds,
       payload.siteId,
     );
+    const reserved = Math.min(queries.length * 2, 6);
     const candidates: RetrievedChunk[] = [
-      ...retrieved.slice(0, 2),
+      ...retrieved.slice(0, reserved),
       ...graphChunks.map((chunk) => ({ ...chunk, score: 0 })),
-      ...retrieved.slice(2),
+      ...retrieved.slice(reserved),
     ];
     const selected: RetrievedChunk[] = [];
     let size = 0;

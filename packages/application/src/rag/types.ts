@@ -196,5 +196,6 @@ export interface IKnowledgeGraph {
     depth: number,
     siteId?: string,
     edgeTypes?: string[],
+    direction?: "both" | "outgoing",
   ): Promise<Subgraph>;
 }

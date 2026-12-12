@@ -39,7 +39,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       blocks: [
         {
           type: "paragraph" as const,
-          text: "Renekton is Nasus's brother. Nasus is from Shurima.",
+          text: "Renekton is Nasus's brother. Nasus is from Shurima. Sivir is from Shurima.",
         },
       ],
       extractedFields: {},
@@ -190,6 +190,36 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(
         (await graph.neighborhood([seed.id], 2, randomUUID())).edges,
       ).toHaveLength(0);
+      extraction.nodes.push({
+        type: "Champion",
+        name: "Sivir",
+        scope: "",
+        span: "Sivir is from Shurima.",
+      });
+      extraction.edges.push({
+        type: "FROM_REGION",
+        source: 3,
+        target: 2,
+        properties: {},
+        span: "Sivir is from Shurima.",
+      });
+      await graph.saveExtraction(chunk, "model", extraction);
+      const nasus = result.nodes.find((node) => node.name === "Nasus")!;
+      expect(
+        (await graph.neighborhood([nasus.id], 2)).nodes.some(
+          (node) => node.name === "Sivir",
+        ),
+      ).toBe(true);
+      const directed = await graph.neighborhood(
+        [seed.id],
+        2,
+        undefined,
+        undefined,
+        "outgoing",
+      );
+      expect(directed.edges).toHaveLength(2);
+      expect(directed.edges.some((edge) => edge.depth === 2)).toBe(true);
+      expect(directed.nodes.some((node) => node.name === "Sivir")).toBe(false);
       await graph.saveExtraction(chunk, "model", { nodes: [], edges: [] });
       expect((await graph.neighborhood([seed.id], 2)).edges).toHaveLength(0);
     });

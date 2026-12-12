@@ -168,6 +168,7 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
     depth: number,
     siteId?: string,
     edgeTypes?: string[],
+    direction: "both" | "outgoing" = "both",
   ): Promise<Subgraph> {
     if (!nodeIds.length) return { nodes: [], edges: [], truncated: false };
     const { rows } = await this._pool.query<GraphEdge>(
@@ -181,7 +182,7 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
          UNION ALL
          SELECT CASE WHEN e.source_id=w.node_id THEN e.target_id ELSE e.source_id END,w.depth+1,
            w.path || CASE WHEN e.source_id=w.node_id THEN e.target_id ELSE e.source_id END,e.id
-         FROM walk w JOIN LATERAL (SELECT * FROM live WHERE source_id=w.node_id OR target_id=w.node_id ORDER BY id LIMIT 24) e ON TRUE
+         FROM walk w JOIN LATERAL (SELECT * FROM live WHERE source_id=w.node_id OR ($5='both' AND target_id=w.node_id) ORDER BY id LIMIT 24) e ON TRUE
          WHERE w.depth<$2 AND NOT (CASE WHEN e.source_id=w.node_id THEN e.target_id ELSE e.source_id END=ANY(w.path))
        ), selected AS (SELECT edge_id,min(depth) AS depth FROM walk WHERE edge_id IS NOT NULL GROUP BY edge_id ORDER BY min(depth),edge_id LIMIT 101)
        SELECT e.id,e.type,e.source_id AS source,e.target_id AS target,e.properties,s.depth,
@@ -196,6 +197,7 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
         Math.max(1, Math.min(3, depth)),
         siteId ?? null,
         edgeTypes?.length ? edgeTypes : null,
+        direction,
       ],
     );
     const edges = rows.slice(0, 100);

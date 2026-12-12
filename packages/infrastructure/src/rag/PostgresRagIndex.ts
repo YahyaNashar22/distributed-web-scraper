@@ -167,7 +167,7 @@ export class PostgresRagIndex implements IRagIndex {
   async evidenceChunks(ids: string[], siteId?: string): Promise<StoredChunk[]> {
     return (
       await this._pool.query<StoredChunk>(
-        `SELECT ${chunkFields} ${currentChunks} WHERE c.id=ANY($1::uuid[]) AND ($2::uuid IS NULL OR p.site_id=$2) ORDER BY c.id`,
+        `SELECT ${chunkFields} ${currentChunks} WHERE c.id=ANY($1::uuid[]) AND ($2::uuid IS NULL OR p.site_id=$2) ORDER BY array_position($1::uuid[],c.id)`,
         [ids, siteId ?? null],
       )
     ).rows;

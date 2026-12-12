@@ -129,6 +129,45 @@ export const openapi = {
         },
       },
     },
+    "/rag/grade": {
+      post: {
+        summary: "Admin: queue an evaluation judgment against checked evidence",
+        requestBody: body({
+          type: "object",
+          required: [
+            "question",
+            "expectedAnswer",
+            "expectedUnanswerable",
+            "evidence",
+            "answer",
+            "refused",
+          ],
+          properties: {
+            question: { type: "string", maxLength: 600 },
+            expectedAnswer: { type: "string", maxLength: 3000 },
+            expectedUnanswerable: { type: "boolean" },
+            evidence: {
+              type: "array",
+              maxItems: 12,
+              items: {
+                type: "object",
+                required: ["url", "quote"],
+                properties: {
+                  url: { type: "string", format: "uri" },
+                  quote: { type: "string", maxLength: 1500 },
+                },
+              },
+            },
+            answer: { type: "string", maxLength: 10000 },
+            refused: { type: "boolean" },
+          },
+        }),
+        responses: {
+          ...response,
+          "202": { description: "Queued judgment; poll its statusUrl" },
+        },
+      },
+    },
     "/graph/nodes": {
       get: {
         summary: "Search current, supported graph entities",

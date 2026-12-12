@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { setTimeout } from "node:timers/promises";
 import { Pool } from "pg";
@@ -61,14 +61,20 @@ try {
       });
     await until(async () => {
       const { rows } = await pool.query(
-        `SELECT count(*)::int AS total,count(c.embedding_model)::int AS embedded FROM rag_chunks c JOIN document_versions v ON v.id=c.version_id WHERE v.page_id=$1 AND v.version=$2 AND c.profile='balanced'`,
+        `SELECT count(*)::int AS total,count(c.embedding_model)::int AS embedded,
+         NOT EXISTS(SELECT 1 FROM rag_jobs WHERE payload->>'kind'='index' AND payload->>'pageId'=$1::text AND status IN ('pending','processing')) AS settled
+         FROM rag_chunks c JOIN document_versions v ON v.id=c.version_id WHERE v.page_id=$1::uuid AND v.version=$2 AND c.profile='balanced'`,
         [pageId, document.version],
       );
-      return rows[0].total > 0 && rows[0].embedded === rows[0].total;
+      return (
+        rows[0].settled &&
+        rows[0].total > 0 &&
+        rows[0].embedded === rows[0].total
+      );
     }, "current fixture embeddings");
     const job = await api("/ask", {
       question:
-        "What revision number is explicitly printed in this synthetic static fixture?",
+        "What revision is printed in the Static champion fixtures archive?",
       mode: "rag",
       profile: "balanced",
       siteId: site.id,
