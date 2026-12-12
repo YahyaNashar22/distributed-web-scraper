@@ -18,10 +18,14 @@ export class CheerioPageParser implements IPageParser {
     const $ = load(html);
     $("script, style, noscript").remove();
     const extractedFields = Object.fromEntries(
-      Object.entries(this._fieldSelectors).map(([key, fieldSelector]) => [
-        key,
-        clean($(fieldSelector).first().text()),
-      ]),
+      Object.entries(this._fieldSelectors).map(([key, fieldSelector]) => {
+        const field = $(fieldSelector).first().clone();
+        field.find("br").replaceWith(" ");
+        field.find("span, div, dt, dd, li, td, th").each((_, node) => {
+          $(node).before(" ").after(" ");
+        });
+        return [key, clean(field.text())];
+      }),
     );
     const sourceLinks = $("a[href]")
       .toArray()

@@ -29,6 +29,27 @@ export function reciprocalRankFusion(
 }
 
 export const REFUSAL = "I don't know based on the provided information.";
+export function fuseQueries(lists: RetrievedChunk[][]): RetrievedChunk[] {
+  const combined = new Map<string, RetrievedChunk>();
+  for (const list of lists)
+    for (const [rank, chunk] of list.entries()) {
+      const previous = combined.get(chunk.id);
+      combined.set(chunk.id, {
+        ...chunk,
+        score: (previous?.score ?? 0) + 1 / (60 + rank + 1),
+      });
+    }
+  const counts = new Map<string, number>();
+  return [...combined.values()]
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    .filter((chunk) => {
+      const count = counts.get(chunk.pageId) ?? 0;
+      if (count >= 3) return false;
+      counts.set(chunk.pageId, count + 1);
+      return true;
+    })
+    .slice(0, 20);
+}
 export function groundAnswer(
   value: {
     claims: { text: string; citations: { chunkId: string; quote: string }[] }[];

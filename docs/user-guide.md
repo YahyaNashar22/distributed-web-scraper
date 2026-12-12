@@ -19,6 +19,8 @@ This guide takes you from a checkout to a working crawl, searchable results, ver
 - [Configuration reference](#configuration-reference)
 - [Troubleshooting](#troubleshooting)
 - [Benchmarks and assignment evidence](#benchmarks-and-assignment-evidence)
+- [Ask questions with RAG and GraphRAG](#ask-questions-with-rag-and-graphrag)
+- [Evaluate retrieval and answers](#evaluate-retrieval-and-answers)
 - [Submission files](#submission-files)
 
 ## Understand the application
@@ -568,6 +570,104 @@ Invoke-RestMethod http://localhost:8081/control -Method Post -ContentType 'appli
 Changing `revision` changes fixture content; re-crawl to observe a new version. Add a known fixture path to `gone` and re-crawl to exercise 404/removal. A failure entry such as `"/static/": { "status": 429, "times": 1, "retryAfter": 2 }` produces one rate-limit response; omitting `times` makes it persistent. Send empty `failures` and `gone` to restore normal responses. Each update resets fixture request counters. Use `scripts/faults.mjs` for the complete automated sequence.
 
 See [the report](phase-1-report.md) for the architecture, measured results and limitations. Local fixtures are separate from real-source evidence.
+
+## Ask questions with RAG and GraphRAG
+
+### Prepare the local models once
+
+Install Ollama, then download the models:
+
+```powershell
+ollama pull qwen3.5:4b
+ollama pull qwen3-embedding:0.6b
+ollama list
+```
+
+Keep Ollama running. The embedding model turns text into 1,024-dimensional vectors. The chat model rewrites questions, extracts graph relationships and writes answers. There is no hosted API charge; local electricity and hardware costs are not measured. The first request may spend a minute loading models, while later requests reuse them. Close memory-heavy GPU applications if model loading fails.
+
+Run the project normally with `node scripts/start.mjs --demo -d`. Native workers use `OLLAMA_URL=http://localhost:11434`; Docker workers use `http://host.docker.internal:11434`. Set `DOCKER_OLLAMA_URL` for a different server. On Linux the Compose host-gateway mapping is supplied, but Ollama must listen on an address reachable from the container. Keep that service on a trusted network. The API never calls Ollama directly.
+
+The default configuration uses `RAG_ENABLED=true`, `RAG_EMBEDDING_MODEL=qwen3-embedding:0.6b`, `RAG_CHAT_MODEL=qwen3.5:4b`, `RAG_MODEL_TIMEOUT_MS=120000` and `RAG_MAX_DISTANCE=0.6`. The distance threshold is a retrieval setting, not a confidence score. A different embedding model must support the stored 1,024 dimensions; changing dimensions requires a vector-table/index migration. Re-index after changing models. Cache keys include the actual model digest, so different weights do not share embeddings.
+
+### Index saved pages
+
+Crawling and indexing are separate. Crawling saves the source archive; indexing prepares it for questions. As admin, open **Ask > Indexing and model usage**, choose a source, a small page limit and a chunk setting, then select **Index pages**. Leave **Extract graph** checked to build graph evidence too.
+
+The two chunk settings target 180 words with 30-word sentence overlap, or 360 words with 60-word overlap. Boundaries follow headings and complete sentences/list items/table rows. A single oversized row is kept intact rather than silently split or truncated. Each chunk retains its page, version, URL and heading path.
+
+For the supplied 300-document sample, with host dependencies installed:
+
+```powershell
+node scripts/index-rag.mjs --sample --profile=balanced
+node scripts/index-rag.mjs --sample --profile=compact --no-graph
+```
+
+`--sample` reads the delivered JSON and queues its page IDs; those IDs must exist in your database. It does not import missing documents. For a fresh collection, omit `--sample`, use the UI, or specify `--site=SOURCE_UUID --limit=50`. `--file=PATH` selects another sample. Docker-only operation can run this helper in the API container after copying the sample there; the UI is simpler when no host dependencies are installed.
+
+Watch the page/chunk counts, completed embedding/extraction counts, model token totals and failed jobs in the same screen. Each worker processes one AI job at a time alongside its crawl work. More workers share the same caches; local GPU inference may remain the bottleneck. Interactive questions take priority over background extraction. A job already running finishes before the worker takes the next one.
+
+Re-indexing unchanged content reuses embeddings and extraction results. Once a page is enrolled, a new saved version automatically queues its replacement. Old versions immediately stop being retrieved; old graph evidence is removed during replacement, and facts supported elsewhere survive. Removed pages stop contributing as well. If you change extraction prompts, re-index to refresh existing graph facts; prompt fingerprints prevent stale cache reuse.
+
+### Ask and check an answer
+
+1. Open **Ask** and enter a complete question. There is no conversation memory; repeat the subject instead of asking only "What does it cost?".
+2. Choose **Hybrid RAG** or **GraphRAG**. Hybrid combines keyword and vector ranking. GraphRAG also follows supported relationships for two hops.
+3. Optionally filter a source. A filter applies to keyword results, vector results and graph evidence. Clear it when a question needs different sites.
+4. Select **Ask**. The browser waits for the queued worker job; you can follow its activity with `docker compose logs -f worker`.
+5. Read the answer and its numbered citations. Each source opens the original URL and shows the quoted snippet and saved document version. **Retrieved passages** lets you inspect what the model actually received.
+
+Try `What purchase cost does the Wiki snapshot list for Long Sword?`, then `Which roles does Kayle's twin sister have?`. For a cross-site comparison, ask why the saved Health Potion prices differ. The Data Base record is explicitly a Classic edition; its price must not be presented as the Wiki's current-edition price.
+
+When evidence is insufficient, the answer is `I don't know based on the provided information.` Citations to unknown chunks or quotes absent from a retrieved chunk are discarded; a claim without a valid citation is removed. This checks references and quoted evidence, not logical entailment of every sentence. Evaluate answer correctness separately. A model can still misunderstand a passage, miss a relationship or refuse despite having enough evidence.
+
+### Explore the graph
+
+Open **Graph**, search an entity name and choose a result. Set one, two or three hops and an optional source filter. Click a relationship line or its text button to see the supporting source/version and passage. The bounded diagram shows up to 20 entities and 30 relationships; the accompanying list includes the returned relationships. Colours distinguish entity types. The graph attached to an answer contains the facts/evidence supplied for that answer, which may be smaller than the general neighborhood.
+
+[The ontology](../graph/ontology.md) lists the seven entity types, seven allowed relationship types and identity rules. Name normalization and a reviewed role/stat vocabulary merge aliases; fuzzy guesses are not used. Numeric item IDs keep variants separate. Selector fields supply facts already extracted in Phase 1. The model extracts supported relationships from the remaining text. Historical patch sections are excluded from current graph extraction; they remain available as passages with their heading context.
+
+### Failed AI jobs
+
+The admin indexing panel lists failed embedding, extraction and answer jobs with their reasons and a **Retry** button. Network/server failures use the same three-attempt exponential-backoff pattern as crawling. Invalid JSON, unsupported spans or incompatible graph endpoints are rejected into this durable failed-job queue. Correct the model/prompt/configuration before retrying. Do not weaken validation just to remove an error count.
+
+`GET /rag/status` shows aggregates, model usage and recent failures. `POST /rag/jobs/:id/retry` retries one failed job through the outbox. This is separate from a crawl's URL failures in the original dashboard.
+
+### Follow the code
+
+The useful path to read is:
+
+1. `packages/application/src/rag/chunkDocument.ts`: convert ordered source blocks into bounded chunks.
+2. `packages/application/src/rag/ProcessAiJob.ts`: orchestrate indexing, retrieval and cited answers through ports.
+3. `packages/infrastructure/src/rag/OllamaModel.ts`: the replaceable model adapter; no model SDK is needed elsewhere.
+4. `PostgresRagIndex.ts`: embeddings, current-version joins, source filters and hybrid ranking.
+5. `PostgresKnowledgeGraph.ts`: identities, aliases, evidence and recursive traversal.
+6. `apps/worker/src/AiWorkerApplication.ts`: retries, recovery and outbox dispatch.
+7. `apps/api/src/modules/rag/rag.routes.ts` and `apps/web/public/rag.js`: authenticated job submission and the user interface.
+
+A question rewrite produces at most three searches, one per named comparison subject where needed. Their keyword/vector ranks are fused, with a per-page cap to preserve source diversity. Graph mode adds evidence from relevant ontology edges. Generation sees bounded passages and compact graph facts. There are no open-ended agent/tool loops.
+
+### API additions
+
+`POST /ask` accepts `{ "question": "...", "mode": "rag", "profile": "balanced" }` with optional `siteId`. `GET /search/hybrid?q=...` accepts optional `siteId` and `profile`. Both return **202** with `id` and `statusUrl`, because embedding and generation run on workers. Poll `GET /rag/jobs/:id` until `completed` or `failed`; the completed job's `result` contains the answer/citations/subgraph or scored hybrid results. Users can inspect their own jobs; admins can inspect all jobs.
+
+Graph endpoints are `GET /graph/nodes?q=...` and `GET /graph/nodes/:id/neighbors?depth=2`. Admin-only indexing uses `POST /rag/index`; source/limit/profile/graph settings match the UI. Swagger documents these alongside the Phase 1 API.
+
+## Evaluate retrieval and answers
+
+`eval/questions.json` contains 30 questions: 10 single-fact, 6 multi-source, 8 multi-hop, 2 listing and 4 unanswerable. Expected answers include source URLs and checked evidence from stored versions. Finish indexing before recording final comparison results.
+
+```powershell
+node scripts/evaluate-rag.mjs --profile=balanced --mode=both
+node scripts/evaluate-rag.mjs --profile=compact --mode=rag
+```
+
+The evaluator submits questions through the authenticated API, polls their jobs and submits answer grading as another worker job. It saves progress after each answer and resumes successful entries when rerun. Use a new `--output=PATH` to start a fresh experiment after changing code, models or prompts.
+
+Results report per-category Recall@5, mean expected-source coverage in the first five passages, model-judged correctness and correct refusal rate for unanswerable questions. Recall@5 counts any expected URL; coverage exposes partial multi-source retrieval that this hit metric can hide. Both raw answers and citations are retained for inspection. The judge sees the verified expected answer/evidence; its scores still require review, especially translations, concatenated roles and partial answers.
+
+The assignment calls for checking 10 judge decisions and 20 real alias merges against their evidence. `GET /graph/merges` supplies observed merge pairs with both sources. Read the report for the audit results and the limits of that review. Do not report model judgments as independent human verification.
+
+For a live presentation, demonstrate one single fact, one cross-site comparison, one multi-hop question in both modes, a refused question, an edge's evidence, and a changed local fixture. The video is omitted per your updated requirement. Use the source URLs, saved versions and recorded metrics to explain results rather than promising that graph mode always wins.
 
 ## Submission files
 

@@ -19,6 +19,15 @@ export interface IndexRequest {
   graph: boolean;
 }
 export type AiPayload =
+  | {
+      kind: "grade";
+      question: string;
+      expectedAnswer: string;
+      expectedUnanswerable: boolean;
+      evidence: { url: string; quote: string }[];
+      answer: string;
+      refused: boolean;
+    }
   | ({ kind: "index" } & IndexRequest)
   | { kind: "embed"; chunkId: string; graph: boolean }
   | { kind: "extract"; chunkId: string }
@@ -161,11 +170,7 @@ export interface IRagIndex {
     profile: ChunkProfile,
     siteId?: string,
   ): Promise<RetrievedChunk[]>;
-  evidenceChunks(
-    ids: string[],
-    profile: ChunkProfile,
-    siteId?: string,
-  ): Promise<StoredChunk[]>;
+  evidenceChunks(ids: string[], siteId?: string): Promise<StoredChunk[]>;
 }
 
 export interface IKnowledgeGraph {
@@ -180,5 +185,6 @@ export interface IKnowledgeGraph {
     nodeIds: string[],
     depth: number,
     siteId?: string,
+    edgeTypes?: string[],
   ): Promise<Subgraph>;
 }

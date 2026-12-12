@@ -85,7 +85,7 @@ export async function bootstrap(): Promise<void> {
   );
   const jobs = new PostgresRagJobs(database.getPool(), transactions);
   const prompts = await Promise.all(
-    ["extract", "answer", "rewrite"].map(
+    ["extract", "answer", "rewrite", "grade"].map(
       async (name) =>
         [
           name,
@@ -115,6 +115,7 @@ export async function bootstrap(): Promise<void> {
         extract: string;
         answer: string;
         rewrite: string;
+        grade: string;
       },
     ),
     jobs,

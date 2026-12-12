@@ -1,8 +1,13 @@
 import { z } from "zod";
 import { createHash } from "node:crypto";
+import { InvalidModelOutput } from "../errors/InvalidModelOutput.js";
 import { chunkDocument, CHUNK_SETTINGS } from "./chunkDocument.js";
-import { extractionJsonSchema, validateExtraction } from "./ontology.js";
-import { groundAnswer } from "./retrieval.js";
+import {
+  extractionJsonSchema,
+  validateExtraction,
+  endpoints,
+} from "./ontology.js";
+import { groundAnswer, fuseQueries } from "./retrieval.js";
 import { selectorFacts, mergeExtractions } from "./selectorFacts.js";
 import type {
   IRagJobs,
@@ -41,6 +46,7 @@ export interface RagPrompts {
   extract: string;
   answer: string;
   rewrite: string;
+  grade: string;
 }
 
 export class ProcessAiJob {
@@ -57,7 +63,16 @@ export class ProcessAiJob {
     await this._jobs.withLock(`rag-job:${id}`, async () => {
       const job = await this._jobs.begin(id);
       if (!job) return;
-      const result = await this.process(job);
+      let result: unknown;
+      try {
+        result = await this.process(job);
+      } catch (error) {
+        if (error instanceof z.ZodError)
+          throw new InvalidModelOutput(
+            `Invalid model JSON: ${error.message.slice(0, 1200)}`,
+          );
+        throw error;
+      }
       await this._jobs.complete(id, result);
     });
   }
@@ -80,6 +95,23 @@ export class ProcessAiJob {
       };
     }
     const identity = await this._model.identity();
+    if (payload.kind === "grade") {
+      const schema = z
+        .object({ correct: z.boolean(), reason: z.string().max(500) })
+        .strict();
+      const result = await this._model.generate(
+        this._prompts.grade,
+        JSON.stringify(payload),
+        z.toJSONSchema(schema) as Record<string, unknown>,
+      );
+      await this._jobs.recordUsage(
+        job.id,
+        "judge",
+        identity.generation,
+        result.usage,
+      );
+      return schema.parse(result.value);
+    }
     if (payload.kind === "embed") {
       const chunk = await this._index.chunk(payload.chunkId);
       if (!chunk) return { skipped: "Superseded chunk" };
@@ -117,7 +149,7 @@ export class ProcessAiJob {
         .update(
           this._prompts.extract +
             JSON.stringify(extractionJsonSchema) +
-            "selector-v1",
+            "selector-v2:policy-v2",
         )
         .digest("hex");
       const model = `${identity.generation}:${promptHash}`;
@@ -140,8 +172,15 @@ export class ProcessAiJob {
               )
               .join("\n")
               .trim();
+            const historicalOrAdministrative = chunk.headingPath.some(
+              (heading) =>
+                /^(Patch History|History|Old icons|Other media|Trivia|Cost Analysis|Gold efficiency|Categories|Availability|Gold ledger)$/i.test(
+                  heading,
+                ),
+            );
             if (
               !content ||
+              historicalOrAdministrative ||
               known.edges.some((edge) => edge.type === "GRANTS_STAT")
             ) {
               value = known;
@@ -176,7 +215,19 @@ export class ProcessAiJob {
       return { chunkId: chunk.id };
     }
     const rewriteSchema = z
-      .object({ query: z.string().min(2).max(300) })
+      .object({
+        queries: z.array(z.string().min(2).max(300)).min(1).max(3),
+        relations: z
+          .array(
+            z.enum(
+              Object.keys(endpoints) as [
+                keyof typeof endpoints,
+                ...(keyof typeof endpoints)[],
+              ],
+            ),
+          )
+          .max(7),
+      })
       .strict();
     const rewritten = await this._model.generate(
       this._prompts.rewrite,
@@ -189,22 +240,27 @@ export class ProcessAiJob {
       identity.generation,
       rewritten.usage,
     );
-    const query = rewriteSchema.parse(rewritten.value).query;
-    const queryEmbedding = await this._model.embed([query], true);
+    const queries = rewriteSchema.parse(rewritten.value).queries;
+    const queryEmbedding = await this._model.embed(queries, true);
     await this._jobs.recordUsage(
       job.id,
       "query-embed",
       identity.embedding,
       queryEmbedding.usage,
     );
-    const retrieved = await this._index.retrieve(
-      query,
-      queryEmbedding.value[0]!,
-      identity.embedding,
-      payload.profile,
-      payload.siteId,
+    const rankings = await Promise.all(
+      queries.map((query, i) =>
+        this._index.retrieve(
+          query,
+          queryEmbedding.value[i]!,
+          identity.embedding,
+          payload.profile,
+          payload.siteId,
+        ),
+      ),
     );
-    if (payload.kind === "search") return { results: retrieved, query };
+    const retrieved = fuseQueries(rankings);
+    if (payload.kind === "search") return { results: retrieved, queries };
     let subgraph: Subgraph = { nodes: [], edges: [], truncated: false };
     if (payload.mode === "graph") {
       const nodes = await this._graph.matchNodes(
@@ -215,6 +271,7 @@ export class ProcessAiJob {
         nodes.map((node) => node.id),
         2,
         payload.siteId,
+        rewriteSchema.parse(rewritten.value).relations,
       );
     }
     const graphIds = [
@@ -226,13 +283,12 @@ export class ProcessAiJob {
     ];
     const graphChunks = await this._index.evidenceChunks(
       graphIds,
-      payload.profile,
       payload.siteId,
     );
     const candidates: RetrievedChunk[] = [
-      ...retrieved.slice(0, 5),
+      ...retrieved.slice(0, 2),
       ...graphChunks.map((chunk) => ({ ...chunk, score: 0 })),
-      ...retrieved.slice(5),
+      ...retrieved.slice(2),
     ];
     const selected: RetrievedChunk[] = [];
     let size = 0;
@@ -252,13 +308,17 @@ export class ProcessAiJob {
         ...edge,
         evidence: edge.evidence.filter((e) => permitted.has(e.chunkId)),
       }))
-      .filter((edge) => edge.evidence.length);
+      .filter((edge) => edge.evidence.length)
+      .slice(0, 24);
     const nodeIds = new Set(
       subgraph.edges.flatMap((edge) => [edge.source, edge.target]),
     );
     subgraph.nodes = subgraph.nodes.filter((node) => nodeIds.has(node.id));
     if (!selected.length)
       return groundAnswer({ claims: [] }, selected, subgraph);
+    const graphNames = new Map(
+      subgraph.nodes.map((node) => [node.id, node.name]),
+    );
     const input = JSON.stringify({
       question: payload.question,
       passages: selected.map((chunk) => ({
@@ -267,7 +327,15 @@ export class ProcessAiJob {
         version: chunk.version,
         text: chunk.text,
       })),
-      facts: subgraph,
+      facts: subgraph.edges.map((edge) => ({
+        type: edge.type,
+        source: graphNames.get(edge.source),
+        target: graphNames.get(edge.target),
+        properties: edge.properties,
+        chunkIds: [
+          ...new Set(edge.evidence.map((evidence) => evidence.chunkId)),
+        ],
+      })),
     });
     const result = await this._model.generate(
       this._prompts.answer,
@@ -280,6 +348,9 @@ export class ProcessAiJob {
       identity.generation,
       result.usage,
     );
-    return groundAnswer(answerSchema.parse(result.value), selected, subgraph);
+    return {
+      queries,
+      ...groundAnswer(answerSchema.parse(result.value), selected, subgraph),
+    };
   }
 }

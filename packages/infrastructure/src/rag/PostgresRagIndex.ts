@@ -58,6 +58,25 @@ export class PostgresRagIndex implements IRagIndex {
         [page.pageId, page.version],
       );
       if (!current.rowCount) return 0;
+      const existing = await client.query<{
+        ordinal: number;
+        content_hash: string;
+      }>(
+        "SELECT ordinal,content_hash FROM rag_chunks WHERE version_id=$1 AND profile=$2 ORDER BY ordinal",
+        [page.versionId, profile],
+      );
+      if (
+        existing.rows.length &&
+        (existing.rows.length !== chunks.length ||
+          existing.rows.some(
+            (row, i) => row.content_hash !== chunks[i]?.contentHash,
+          ))
+      ) {
+        await client.query(
+          "DELETE FROM rag_chunks WHERE version_id=$1 AND profile=$2",
+          [page.versionId, profile],
+        );
+      }
       await client.query(
         "DELETE FROM rag_chunks c USING document_versions v WHERE c.version_id=v.id AND v.page_id=$1 AND c.profile=$2 AND c.version_id<>$3",
         [page.pageId, profile, page.versionId],
@@ -137,15 +156,11 @@ export class PostgresRagIndex implements IRagIndex {
         ]);
     });
   }
-  async evidenceChunks(
-    ids: string[],
-    profile: ChunkProfile,
-    siteId?: string,
-  ): Promise<StoredChunk[]> {
+  async evidenceChunks(ids: string[], siteId?: string): Promise<StoredChunk[]> {
     return (
       await this._pool.query<StoredChunk>(
-        `SELECT ${chunkFields} ${currentChunks} WHERE c.id=ANY($1::uuid[]) AND c.profile=$2 AND ($3::uuid IS NULL OR p.site_id=$3) ORDER BY c.id`,
-        [ids, profile, siteId ?? null],
+        `SELECT ${chunkFields} ${currentChunks} WHERE c.id=ANY($1::uuid[]) AND ($2::uuid IS NULL OR p.site_id=$2) ORDER BY c.id`,
+        [ids, siteId ?? null],
       )
     ).rows;
   }
@@ -160,7 +175,7 @@ export class PostgresRagIndex implements IRagIndex {
       this._pool.query<StoredChunk>(
         `SELECT ${chunkFields} ${currentChunks}
         WHERE c.profile=$2 AND ($3::uuid IS NULL OR p.site_id=$3) AND c.embedding_model=$4
-        AND c.search_vector @@ websearch_to_tsquery('simple',$1)
+        AND (c.search_vector @@ websearch_to_tsquery('simple',$1) OR v.search_vector @@ websearch_to_tsquery('english',$1))
         ORDER BY ts_rank(c.search_vector,websearch_to_tsquery('simple',$1)) DESC,c.id LIMIT 20`,
         [question, profile, siteId ?? null, model],
       ),

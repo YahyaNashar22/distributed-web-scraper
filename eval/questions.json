@@ -1,0 +1,650 @@
+[
+  {
+    "id": "q01",
+    "category": "single-fact",
+    "question": "What purchase cost does the Wiki snapshot list for Long Sword?",
+    "expectedAnswer": "350 gold",
+    "expectedSources": ["https://wiki.leagueoflegends.com/en-us/Long_Sword"],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+        "documentId": "d33c42fb-b7b9-40a0-bdf8-64b240b54136",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"350\",\"name\":\"Long Sword\",\"stats\":\"+10 attack damage\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloop’s privacy policy.\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q02",
+    "category": "single-fact",
+    "question": "What purchase cost does the Wiki snapshot list for Ruby Crystal?",
+    "expectedAnswer": "400 gold",
+    "expectedSources": ["https://wiki.leagueoflegends.com/en-us/Ruby_Crystal"],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Ruby_Crystal",
+        "documentId": "3f682f50-0bd9-4ba2-92ee-bf45de666620",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"400\",\"name\":\"Ruby Crystal\",\"stats\":\"+150 health\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloop’s privacy policy.\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q03",
+    "category": "single-fact",
+    "question": "What purchase cost does the Wiki snapshot list for B. F. Sword?",
+    "expectedAnswer": "1300 gold",
+    "expectedSources": ["https://wiki.leagueoflegends.com/en-us/B._F._Sword"],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/B._F._Sword",
+        "documentId": "8c49b9c1-e6b8-482f-9815-8f6582e9e6bd",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"1300\",\"name\":\"B. F. Sword\",\"stats\":\"+40 attack damage\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloop’s privacy policy.\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q04",
+    "category": "single-fact",
+    "question": "How much health does the Data Base snapshot list for Anathema's Chains?",
+    "expectedAnswer": "650 health.",
+    "expectedSources": [
+      "https://league-of-data-base.com/en/items/228001-anathemas-chains"
+    ],
+    "evidence": [
+      {
+        "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+        "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q05",
+    "category": "single-fact",
+    "question": "What ability power does the Data Base snapshot list for Sanguine Gift?",
+    "expectedAnswer": "80 ability power.",
+    "expectedSources": [
+      "https://league-of-data-base.com/en/items/443062-sanguine-gift"
+    ],
+    "evidence": [
+      {
+        "url": "https://league-of-data-base.com/en/items/443062-sanguine-gift",
+        "documentId": "7c126584-c013-4c9a-b618-a16f1b3a66b9",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2750\",\"name\":\"Sanguine Gift\",\"goldLedger\":\"Total cost2750Purchase cost2750Sell value1100\",\"statistics\":\"Ability power +80\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q06",
+    "category": "single-fact",
+    "question": "What total cost does Data Base list for Guardian's Horn?",
+    "expectedAnswer": "950 gold.",
+    "expectedSources": [
+      "https://league-of-data-base.com/en/items/2051-guardians-horn"
+    ],
+    "evidence": [
+      {
+        "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+        "documentId": "f6c4a8db-bb50-48c9-81b4-ffc802031c96",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"950\",\"name\":\"Guardian's Horn\",\"goldLedger\":\"Total cost950Purchase cost950Sell value665\",\"statistics\":\"Health +150 Health regen +4\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q07",
+    "category": "single-fact",
+    "question": "Which roles does the Spanish encyclopedia list for Renekton?",
+    "expectedAnswer": "Fighter and Tank (Peleador and Tanque).",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Renekton"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+        "documentId": "8f0db50d-1b49-42d6-a0ad-8c5b8090bcd2",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Renekton\",\"role\":\"PeleadorTanque\",\"subtitle\":\"el Carnicero de las Arenas\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q08",
+    "category": "single-fact",
+    "question": "Which roles does the Spanish encyclopedia list for Morgana?",
+    "expectedAnswer": "Support and Mage (Soporte and Mago).",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Morgana"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+        "documentId": "216c8bf5-81ac-411f-b4be-7a364a1561c3",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Morgana\",\"role\":\"SoporteMago\",\"subtitle\":\"la Caída\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q09",
+    "category": "single-fact",
+    "question": "Which roles does the Spanish encyclopedia list for Maestro Yi?",
+    "expectedAnswer": "Fighter and Assassin (Peleador and Asesino).",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/MasterYi"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/MasterYi",
+        "documentId": "fafc08bb-fe0a-4b90-845e-bddf0609d98a",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Maestro Yi\",\"role\":\"PeleadorAsesino\",\"subtitle\":\"la Espada Wuju\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q10",
+    "category": "single-fact",
+    "question": "What ancient region is Nasus from, according to his encyclopedia story?",
+    "expectedAnswer": "Shurima.",
+    "expectedSources": ["https://lol-encyclopedia.vercel.app/champions/Nasus"],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+        "documentId": "e9a9ec19-8fca-4905-88ab-2e7fb27377b2",
+        "version": 1,
+        "quote": "Nasus es una imponente criatura Ascendida con cabeza de chacal procedente de la antigua Shurima; una figura heroica a la que la gente del desierto encumbró al nivel de semidiós. Poseedor de una increíble inteligencia, fue un guardián del saber y estratega sin igual cuya sabiduría guio durante siglos al antiguo imperio de Shurima hasta alcanzar la cumbre de su grandeza. Tras la caída del imperio, se sometió a un exilio autoimpuesto, lo que terminó por convertirlo en leyenda. Ahora que la antigua ciudad de Shurima resurgió de sus cenizas, su héroe ha regresado para asegurarse de que nunca vuelva a caer."
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q11",
+    "category": "multi-source",
+    "question": "What is an item according to the Wiki, and how much health does Data Base list for Anathema's Chains?",
+    "expectedAnswer": "An item is a modular enhancement granting bonuses/capabilities; Anathema's Chains grants 650 health.",
+    "expectedSources": [
+      "https://wiki.leagueoflegends.com/en-us/Item",
+      "https://league-of-data-base.com/en/items/228001-anathemas-chains"
+    ],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Item",
+        "documentId": "242da936-3878-496f-8f3c-7795854e426c",
+        "version": 3,
+        "quote": "An item is a modular enhancement that grants bonuses and capabilities beyond what champions have access to by default. Most items can be purchased from the shop in exchange for gold while near the spawn, while a small number of them may be distributed to players from various effects."
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+        "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q12",
+    "category": "multi-source",
+    "question": "Why should the two saved Health Potion purchase prices not be treated as one current-patch value? Give both prices and the edition distinction.",
+    "expectedAnswer": "Wiki lists 50 gold; Data Base lists 35 gold for its explicitly labelled League of Legends Classic edition. These are different versions/editions, not an interchangeable current price.",
+    "expectedSources": [
+      "https://wiki.leagueoflegends.com/en-us/Health_Potion",
+      "https://league-of-data-base.com/en/items/772003-health-potion"
+    ],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Health_Potion",
+        "documentId": "eb583bda-6146-48cc-8ce2-5d1f52d379aa",
+        "version": 2,
+        "quote": "Selector fields: {\"cost\":\"50\",\"name\":\"Health Potion\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloop’s privacy policy.\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+        "documentId": "5c5154f7-afc8-4928-80ca-7eacee058cca",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"35\",\"name\":\"Health Potion\",\"goldLedger\":\"Total cost35Purchase cost35Sell value14\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+        "documentId": "5c5154f7-afc8-4928-80ca-7eacee058cca",
+        "version": 1,
+        "quote": "League of Legends Classic edition: its values differ from the current version."
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q13",
+    "category": "multi-source",
+    "question": "Compare the Wiki's Long Sword cost/stat with Data Base's Guardian's Horn cost/health.",
+    "expectedAnswer": "Long Sword: 350 gold, +10 attack damage. Guardian's Horn: 950 gold, +150 health.",
+    "expectedSources": [
+      "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+      "https://league-of-data-base.com/en/items/2051-guardians-horn"
+    ],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+        "documentId": "d33c42fb-b7b9-40a0-bdf8-64b240b54136",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"350\",\"name\":\"Long Sword\",\"stats\":\"+10 attack damage\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloop’s privacy policy.\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+        "documentId": "f6c4a8db-bb50-48c9-81b4-ffc802031c96",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"950\",\"name\":\"Guardian's Horn\",\"goldLedger\":\"Total cost950Purchase cost950Sell value665\",\"statistics\":\"Health +150 Health regen +4\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q14",
+    "category": "multi-source",
+    "question": "Compare Ruby Crystal's Wiki cost and health with Anathema's Chains in Data Base.",
+    "expectedAnswer": "Ruby Crystal: 400 gold, +150 health. Anathema's Chains: 2500 gold, +650 health.",
+    "expectedSources": [
+      "https://wiki.leagueoflegends.com/en-us/Ruby_Crystal",
+      "https://league-of-data-base.com/en/items/228001-anathemas-chains"
+    ],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Ruby_Crystal",
+        "documentId": "3f682f50-0bd9-4ba2-92ee-bf45de666620",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"400\",\"name\":\"Ruby Crystal\",\"stats\":\"+150 health\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloop’s privacy policy.\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+        "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q15",
+    "category": "multi-source",
+    "question": "How does the Wiki define champions, and which roles does the Spanish encyclopedia assign to Morgana?",
+    "expectedAnswer": "Champions are player-controlled characters with unique abilities and attributes. Morgana is Support and Mage.",
+    "expectedSources": [
+      "https://wiki.leagueoflegends.com/en-us/Champions",
+      "https://lol-encyclopedia.vercel.app/champions/Morgana"
+    ],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Champions",
+        "documentId": "eb7e2f65-bb32-45a9-91f1-5c9cd3b2bf22",
+        "version": 2,
+        "quote": "Champions are the player-controlled characters in League of Legends. Each champion possesses unique abilities and attributes."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+        "documentId": "216c8bf5-81ac-411f-b4be-7a364a1561c3",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Morgana\",\"role\":\"SoporteMago\",\"subtitle\":\"la Caída\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q16",
+    "category": "multi-source",
+    "question": "What purchase cost do the two selected sources list for Oracle Lens? Cite both.",
+    "expectedAnswer": "Both Wiki and Data Base list 0 gold.",
+    "expectedSources": [
+      "https://wiki.leagueoflegends.com/en-us/Oracle_Lens",
+      "https://league-of-data-base.com/en/items/3364-oracle-lens"
+    ],
+    "evidence": [
+      {
+        "url": "https://wiki.leagueoflegends.com/en-us/Oracle_Lens",
+        "documentId": "68851c88-4e8b-4075-ba23-10d8f1a95754",
+        "version": 2,
+        "quote": "Selector fields: {\"cost\":\"0\",\"name\":\"Oracle Lens\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloop’s privacy policy.\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/3364-oracle-lens",
+        "documentId": "b31d297a-b3d4-437f-ae07-bdb68ee715c2",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"0\",\"name\":\"Oracle Lens\",\"goldLedger\":\"Total cost0Purchase cost0Sell value0\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q17",
+    "category": "multi-hop",
+    "question": "Where is Renekton's brother from? Identify the brother and use his own page for the region.",
+    "expectedAnswer": "His brother is Nasus; Nasus is from Shurima.",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Renekton",
+      "https://lol-encyclopedia.vercel.app/champions/Nasus"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+        "documentId": "8f0db50d-1b49-42d6-a0ad-8c5b8090bcd2",
+        "version": 1,
+        "quote": "Renekton es una terrorífica criatura Ascendida movida por la ira y procedente de los desiertos abrasadores de Shurima. Antaño fue el guerrero más admirado del imperio, un líder que condujo a los ejércitos shurimanos a incontables victorias. Sin embargo, tras la caída del imperio, Renekton quedó sepultado bajo las arenas, donde lentamente sucumbió a la locura mientras el mundo seguía girando y cambiando. Ahora, libre de nuevo, le carcome el ansia de hallar a su hermano Nasus y acabar con él, pues lo culpa en su locura de los siglos pasados entre las tinieblas."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+        "documentId": "e9a9ec19-8fca-4905-88ab-2e7fb27377b2",
+        "version": 1,
+        "quote": "Nasus es una imponente criatura Ascendida con cabeza de chacal procedente de la antigua Shurima; una figura heroica a la que la gente del desierto encumbró al nivel de semidiós. Poseedor de una increíble inteligencia, fue un guardián del saber y estratega sin igual cuya sabiduría guio durante siglos al antiguo imperio de Shurima hasta alcanzar la cumbre de su grandeza. Tras la caída del imperio, se sometió a un exilio autoimpuesto, lo que terminó por convertirlo en leyenda. Ahora que la antigua ciudad de Shurima resurgió de sus cenizas, su héroe ha regresado para asegurarse de que nunca vuelva a caer."
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q18",
+    "category": "multi-hop",
+    "question": "Which roles does Renekton's brother have? Establish the brother first.",
+    "expectedAnswer": "Nasus is Renekton's brother; Nasus is Fighter and Tank.",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Renekton",
+      "https://lol-encyclopedia.vercel.app/champions/Nasus"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+        "documentId": "8f0db50d-1b49-42d6-a0ad-8c5b8090bcd2",
+        "version": 1,
+        "quote": "Renekton es una terrorífica criatura Ascendida movida por la ira y procedente de los desiertos abrasadores de Shurima. Antaño fue el guerrero más admirado del imperio, un líder que condujo a los ejércitos shurimanos a incontables victorias. Sin embargo, tras la caída del imperio, Renekton quedó sepultado bajo las arenas, donde lentamente sucumbió a la locura mientras el mundo seguía girando y cambiando. Ahora, libre de nuevo, le carcome el ansia de hallar a su hermano Nasus y acabar con él, pues lo culpa en su locura de los siglos pasados entre las tinieblas."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+        "documentId": "e9a9ec19-8fca-4905-88ab-2e7fb27377b2",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Nasus\",\"role\":\"PeleadorTanque\",\"subtitle\":\"el Curador de las Arenas\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q19",
+    "category": "multi-hop",
+    "question": "Which roles does Kayle's twin sister have? Identify the sister and cite her page.",
+    "expectedAnswer": "Morgana is Kayle's twin sister; Morgana is Support and Mage.",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Kayle",
+      "https://lol-encyclopedia.vercel.app/champions/Morgana"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Kayle",
+        "documentId": "a32e7a1e-551e-41d1-a6fd-89768152759e",
+        "version": 1,
+        "quote": "Nacida de un Aspecto targoniano durante el punto culminante de las Guerras Rúnicas, Kayle honra el legado de su madre al pelear por la justicia con sus alas de fuego divino. Ella y su hermana gemela, Morgana, fueron las protectoras de Demacia durante años... hasta que las constantes fallas de los mortales decepcionaron a Kayle, y decidió abandonar este reino para siempre. Hasta el día de hoy se cuentan leyendas sobre cómo castigó a los injustos con sus espadas ardientes, y muchos esperan que algún día regrese."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+        "documentId": "216c8bf5-81ac-411f-b4be-7a364a1561c3",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Morgana\",\"role\":\"SoporteMago\",\"subtitle\":\"la Caída\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q20",
+    "category": "multi-hop",
+    "question": "What epithet does the Spanish encyclopedia give Kayle's twin sister?",
+    "expectedAnswer": "Her twin sister is Morgana, whose epithet is la Caida (the Fallen).",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Kayle",
+      "https://lol-encyclopedia.vercel.app/champions/Morgana"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Kayle",
+        "documentId": "a32e7a1e-551e-41d1-a6fd-89768152759e",
+        "version": 1,
+        "quote": "Nacida de un Aspecto targoniano durante el punto culminante de las Guerras Rúnicas, Kayle honra el legado de su madre al pelear por la justicia con sus alas de fuego divino. Ella y su hermana gemela, Morgana, fueron las protectoras de Demacia durante años... hasta que las constantes fallas de los mortales decepcionaron a Kayle, y decidió abandonar este reino para siempre. Hasta el día de hoy se cuentan leyendas sobre cómo castigó a los injustos con sus espadas ardientes, y muchos esperan que algún día regrese."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+        "documentId": "216c8bf5-81ac-411f-b4be-7a364a1561c3",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Morgana\",\"role\":\"SoporteMago\",\"subtitle\":\"la Caída\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q21",
+    "category": "multi-hop",
+    "question": "What roles does the warrior described as Wukong's lifelong friend have?",
+    "expectedAnswer": "The friend is Maestro Yi (Master Yi), whose roles are Fighter and Assassin.",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/MonkeyKing",
+      "https://lol-encyclopedia.vercel.app/champions/MasterYi"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/MonkeyKing",
+        "documentId": "adfe30be-0845-4611-8260-b4b7fa20e8e0",
+        "version": 1,
+        "quote": "Wukong es un vastaya embaucador que usa su fuerza, agilidad e inteligencia para confundir a sus oponentes y obtener la ventaja. Tras encontrar un amigo de por vida en el guerrero conocido como Maestro Yi, Wukong se convirtió en el último aprendiz de la antigua arte marcial conocida como Wuju. Armado con un bastón encantado, Wukong busca impedir que Jonia caiga en la ruina."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/MasterYi",
+        "documentId": "fafc08bb-fe0a-4b90-845e-bddf0609d98a",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Maestro Yi\",\"role\":\"PeleadorAsesino\",\"subtitle\":\"la Espada Wuju\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q22",
+    "category": "multi-hop",
+    "question": "What epithet belongs to Wukong's lifelong warrior friend in the Spanish encyclopedia?",
+    "expectedAnswer": "The friend is Maestro Yi; his epithet is la Espada Wuju (the Wuju Bladesman).",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/MonkeyKing",
+      "https://lol-encyclopedia.vercel.app/champions/MasterYi"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/MonkeyKing",
+        "documentId": "adfe30be-0845-4611-8260-b4b7fa20e8e0",
+        "version": 1,
+        "quote": "Wukong es un vastaya embaucador que usa su fuerza, agilidad e inteligencia para confundir a sus oponentes y obtener la ventaja. Tras encontrar un amigo de por vida en el guerrero conocido como Maestro Yi, Wukong se convirtió en el último aprendiz de la antigua arte marcial conocida como Wuju. Armado con un bastón encantado, Wukong busca impedir que Jonia caiga en la ruina."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/MasterYi",
+        "documentId": "fafc08bb-fe0a-4b90-845e-bddf0609d98a",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Maestro Yi\",\"role\":\"PeleadorAsesino\",\"subtitle\":\"la Espada Wuju\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q23",
+    "category": "multi-hop",
+    "question": "Which of Nasus and Darius shares Renekton's region, and what roles does that champion have?",
+    "expectedAnswer": "Nasus shares Shurima with Renekton; Nasus is Fighter and Tank. Darius is associated with Noxus.",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Renekton",
+      "https://lol-encyclopedia.vercel.app/champions/Nasus",
+      "https://lol-encyclopedia.vercel.app/champions/Darius"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+        "documentId": "8f0db50d-1b49-42d6-a0ad-8c5b8090bcd2",
+        "version": 1,
+        "quote": "Renekton es una terrorífica criatura Ascendida movida por la ira y procedente de los desiertos abrasadores de Shurima. Antaño fue el guerrero más admirado del imperio, un líder que condujo a los ejércitos shurimanos a incontables victorias. Sin embargo, tras la caída del imperio, Renekton quedó sepultado bajo las arenas, donde lentamente sucumbió a la locura mientras el mundo seguía girando y cambiando. Ahora, libre de nuevo, le carcome el ansia de hallar a su hermano Nasus y acabar con él, pues lo culpa en su locura de los siglos pasados entre las tinieblas."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+        "documentId": "e9a9ec19-8fca-4905-88ab-2e7fb27377b2",
+        "version": 1,
+        "quote": "Nasus es una imponente criatura Ascendida con cabeza de chacal procedente de la antigua Shurima; una figura heroica a la que la gente del desierto encumbró al nivel de semidiós. Poseedor de una increíble inteligencia, fue un guardián del saber y estratega sin igual cuya sabiduría guio durante siglos al antiguo imperio de Shurima hasta alcanzar la cumbre de su grandeza. Tras la caída del imperio, se sometió a un exilio autoimpuesto, lo que terminó por convertirlo en leyenda. Ahora que la antigua ciudad de Shurima resurgió de sus cenizas, su héroe ha regresado para asegurarse de que nunca vuelva a caer."
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+        "documentId": "e9a9ec19-8fca-4905-88ab-2e7fb27377b2",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Nasus\",\"role\":\"PeleadorTanque\",\"subtitle\":\"el Curador de las Arenas\"}"
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Darius",
+        "documentId": "be5cee51-a053-4309-a031-16b976594f95",
+        "version": 1,
+        "quote": "No hay símbolo más grande del poder noxiano que Darius, el líder más temido y con más experiencia en la guerra. Desde sus orígenes humildes hasta convertirse en la Mano de Noxus, Darius acaba con los enemigos del imperio, de los cuales, muchos también son noxianos. Al saber que él nunca dudará si su causa es justa y que no titubeará una vez que levanta su hacha, quienes se enfrentan al comandante de la Legión Trifariana saben no les tendrá misericordia."
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q24",
+    "category": "multi-hop",
+    "question": "Which of Guardian's Horn and Sanguine Gift shares the health statistic granted by Anathema's Chains, and how much health does it grant?",
+    "expectedAnswer": "Guardian's Horn shares the health statistic and grants +150 health; Sanguine Gift lists ability power instead.",
+    "expectedSources": [
+      "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+      "https://league-of-data-base.com/en/items/2051-guardians-horn",
+      "https://league-of-data-base.com/en/items/443062-sanguine-gift"
+    ],
+    "evidence": [
+      {
+        "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+        "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+        "documentId": "f6c4a8db-bb50-48c9-81b4-ffc802031c96",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"950\",\"name\":\"Guardian's Horn\",\"goldLedger\":\"Total cost950Purchase cost950Sell value665\",\"statistics\":\"Health +150 Health regen +4\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/443062-sanguine-gift",
+        "documentId": "7c126584-c013-4c9a-b618-a16f1b3a66b9",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2750\",\"name\":\"Sanguine Gift\",\"goldLedger\":\"Total cost2750Purchase cost2750Sell value1100\",\"statistics\":\"Ability power +80\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q25",
+    "category": "listing",
+    "question": "Among Renekton, Darius and Nasus, list those whose Spanish encyclopedia selector roles include both Fighter and Tank.",
+    "expectedAnswer": "Renekton, Darius and Nasus; all three are Peleador and Tanque.",
+    "expectedSources": [
+      "https://lol-encyclopedia.vercel.app/champions/Renekton",
+      "https://lol-encyclopedia.vercel.app/champions/Darius",
+      "https://lol-encyclopedia.vercel.app/champions/Nasus"
+    ],
+    "evidence": [
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+        "documentId": "8f0db50d-1b49-42d6-a0ad-8c5b8090bcd2",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Renekton\",\"role\":\"PeleadorTanque\",\"subtitle\":\"el Carnicero de las Arenas\"}"
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Darius",
+        "documentId": "be5cee51-a053-4309-a031-16b976594f95",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Darius\",\"role\":\"PeleadorTanque\",\"subtitle\":\"la mano de Noxus\"}"
+      },
+      {
+        "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+        "documentId": "e9a9ec19-8fca-4905-88ab-2e7fb27377b2",
+        "version": 1,
+        "quote": "Selector fields: {\"name\":\"Nasus\",\"role\":\"PeleadorTanque\",\"subtitle\":\"el Curador de las Arenas\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q26",
+    "category": "listing",
+    "question": "Among Anathema's Chains, Guardian's Horn and Sanguine Gift, list the items whose Data Base statistics explicitly grant health, with their health amounts.",
+    "expectedAnswer": "Anathema's Chains: +650 health; Guardian's Horn: +150 health. Sanguine Gift lists ability power.",
+    "expectedSources": [
+      "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+      "https://league-of-data-base.com/en/items/2051-guardians-horn",
+      "https://league-of-data-base.com/en/items/443062-sanguine-gift"
+    ],
+    "evidence": [
+      {
+        "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+        "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+        "documentId": "f6c4a8db-bb50-48c9-81b4-ffc802031c96",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"950\",\"name\":\"Guardian's Horn\",\"goldLedger\":\"Total cost950Purchase cost950Sell value665\",\"statistics\":\"Health +150 Health regen +4\"}"
+      },
+      {
+        "url": "https://league-of-data-base.com/en/items/443062-sanguine-gift",
+        "documentId": "7c126584-c013-4c9a-b618-a16f1b3a66b9",
+        "version": 1,
+        "quote": "Selector fields: {\"cost\":\"2750\",\"name\":\"Sanguine Gift\",\"goldLedger\":\"Total cost2750Purchase cost2750Sell value1100\",\"statistics\":\"Ability power +80\"}"
+      }
+    ],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q27",
+    "category": "unanswerable",
+    "question": "What was Renekton's exact worldwide ranked win rate on December 12, 2026?",
+    "expectedAnswer": "I don't know based on the provided information.",
+    "expectedSources": [],
+    "evidence": [],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q28",
+    "category": "unanswerable",
+    "question": "What is the current real-money USD price of every skin for Morgana?",
+    "expectedAnswer": "I don't know based on the provided information.",
+    "expectedSources": [],
+    "evidence": [],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q29",
+    "category": "unanswerable",
+    "question": "Which item build guarantees a win in my next ranked match?",
+    "expectedAnswer": "I don't know based on the provided information.",
+    "expectedSources": [],
+    "evidence": [],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  },
+  {
+    "id": "q30",
+    "category": "unanswerable",
+    "question": "What is the exact server population playing League of Legends right now?",
+    "expectedAnswer": "I don't know based on the provided information.",
+    "expectedSources": [],
+    "evidence": [],
+    "sourceCheck": "Verified against the stored Phase 1 document and selector fields; not a live-patch assertion."
+  }
+]

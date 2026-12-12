@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { CheerioPageParser } from "./CheerioPageParser.js";
+it("keeps adjacent selector values readable instead of joining role names", () => {
+  const parsed = new CheerioPageParser("main", { role: ".roles" }).parse(
+    '<title>Darius</title><main><h1>Darius</h1><div class="roles"><span>Peleador</span><span>Tanque</span></div><p>A champion.</p></main>',
+    "https://example.com/darius",
+  );
+  expect(parsed.extractedFields.role).toBe("Peleador Tanque");
+});
 
 it("cleans saved HTML while preserving ordered blocks, tables, fields and links", () => {
   const html = readFileSync(

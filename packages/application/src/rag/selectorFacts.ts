@@ -6,6 +6,27 @@ export function selectorFacts(chunk: StoredChunk): GraphExtraction {
   const result: GraphExtraction = { nodes: [], edges: [] };
   const name = String(chunk.extractedFields.name ?? "").trim();
   const role = String(chunk.extractedFields.role ?? "").trim();
+  const stats = String(chunk.extractedFields.stats ?? "").trim();
+  if (name && stats && chunk.text.includes("Selector fields:")) {
+    const span = chunk.text
+      .split("\n")
+      .find((line) => line.startsWith("Selector fields:"))!;
+    result.nodes.push({ type: "Item", name, scope: "", span });
+    for (const part of stats.split(/(?=[+-]\d)/)) {
+      const match = part.trim().match(/^([+-]\d+(?:\.\d+)?%?)\s+(.+)$/);
+      if (!match) continue;
+      const index = result.nodes.length;
+      result.nodes.push({ type: "Stat", name: match[2]!, scope: "", span });
+      result.edges.push({
+        type: "GRANTS_STAT",
+        source: 0,
+        target: index,
+        properties: { value: match[1]! },
+        span,
+      });
+    }
+    return result;
+  }
   if (
     name &&
     /\/items\//.test(chunk.sourceUrl) &&

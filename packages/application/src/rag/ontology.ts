@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { InvalidModelOutput } from "../errors/InvalidModelOutput.js";
 
 export const nodeTypes = [
   "Champion",
@@ -103,14 +104,19 @@ export function validateExtraction(
   value: unknown,
   text: string,
 ): GraphExtraction {
-  const result = graphExtractionSchema.parse(value);
+  const parsed = graphExtractionSchema.safeParse(value);
+  if (!parsed.success)
+    throw new InvalidModelOutput(
+      `Invalid graph JSON: ${parsed.error.message.slice(0, 1200)}`,
+    );
+  const result = parsed.data;
   const normalizedText = whitespace(text);
   for (const node of result.nodes) {
     if (
       !normalizedText.includes(whitespace(node.span)) ||
       !normalizeName(node.span).includes(normalizeName(node.name))
     )
-      throw new Error(`Unsupported node mention: ${node.name}`);
+      throw new InvalidModelOutput(`Unsupported node mention: ${node.name}`);
   }
   for (const edge of result.edges) {
     const from = result.nodes[edge.source],
@@ -120,9 +126,9 @@ export function validateExtraction(
       !to ||
       !endpoints[edge.type].some(([a, b]) => a === from.type && b === to.type)
     )
-      throw new Error(`Invalid endpoints for ${edge.type}`);
+      throw new InvalidModelOutput(`Invalid endpoints for ${edge.type}`);
     if (!normalizedText.includes(whitespace(edge.span)))
-      throw new Error(`Unsupported ${edge.type} span`);
+      throw new InvalidModelOutput(`Unsupported ${edge.type} span`);
     const allowed: readonly string[] = {
       HAS_ABILITY: ["slot"],
       HAS_ROLE: [],
@@ -133,10 +139,10 @@ export function validateExtraction(
       RELATED_TO: ["relationship"],
     }[edge.type];
     if (Object.keys(edge.properties).some((key) => !allowed.includes(key)))
-      throw new Error(`Invalid properties for ${edge.type}`);
+      throw new InvalidModelOutput(`Invalid properties for ${edge.type}`);
     for (const value of Object.values(edge.properties))
       if (value && !normalizeName(edge.span).includes(normalizeName(value)))
-        throw new Error(`Unsupported edge property: ${value}`);
+        throw new InvalidModelOutput(`Unsupported edge property: ${value}`);
   }
   return result;
 }

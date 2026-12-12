@@ -1,8 +1,14 @@
-import { Worker, Queue, type ConnectionOptions } from "bullmq";
+import {
+  Worker,
+  Queue,
+  UnrecoverableError,
+  type ConnectionOptions,
+} from "bullmq";
 import { hostname } from "node:os";
 import { setTimeout } from "node:timers/promises";
 import {
   AI_QUEUE_NAME,
+  ApplicationError,
   type AiJobData,
   type ProcessAiJob,
 } from "@scraper/application";
@@ -30,12 +36,15 @@ export class AiWorkerApplication {
         try {
           await this._process.execute(job.data.taskId);
         } catch (error) {
+          const permanent =
+            error instanceof ApplicationError && error.code !== "UNAVAILABLE";
           await this._jobs.fail(
             job.data.taskId,
             error instanceof Error ? error.message : String(error),
-            job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
+            permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
             job.id,
           );
+          if (permanent) throw new UnrecoverableError(error.message);
           throw error;
         }
       },

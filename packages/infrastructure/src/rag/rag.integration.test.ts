@@ -1,8 +1,20 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
-import { beforeAll, afterAll, beforeEach, describe, it, expect } from "vitest";
-import { chunkDocument, type GraphExtraction } from "@scraper/application";
+import {
+  beforeAll,
+  afterAll,
+  beforeEach,
+  describe,
+  it,
+  expect,
+  vi,
+} from "vitest";
+import {
+  chunkDocument,
+  ProcessAiJob,
+  type GraphExtraction,
+} from "@scraper/application";
 import { PostgresTransactionManager } from "../database/PostgresTransactionManager.js";
 import { PostgresRagJobs } from "./PostgresRagJobs.js";
 import { PostgresRagIndex } from "./PostgresRagIndex.js";
@@ -203,6 +215,49 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       await jobs.fail(created.id, "Old failure", true, first);
       expect((await jobs.get(created.id, randomUUID(), true)).status).toBe(
         "pending",
+      );
+    });
+    it("makes one model call when concurrent deliveries need the same content hash", async () => {
+      const chunk = await prepare();
+      await pool.query("DELETE FROM rag_embedding_cache");
+      const embed = vi.fn(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        return {
+          value: [vector],
+          usage: { inputTokens: 10, outputTokens: 0, durationMs: 40 },
+        };
+      });
+      const model = {
+        identity: async () => ({
+          embedding: "new-model",
+          generation: "generator",
+        }),
+        embed,
+        generate: vi.fn(),
+      };
+      const processor = new ProcessAiJob(jobs, index, graph, model, {
+        extract: "",
+        answer: "",
+        rewrite: "",
+        grade: "",
+      });
+      const a = await jobs.enqueue({
+        kind: "embed",
+        chunkId: chunk.id,
+        graph: false,
+      });
+      const b = await jobs.enqueue({
+        kind: "embed",
+        chunkId: chunk.id,
+        graph: false,
+      });
+      await Promise.all([processor.execute(a.id), processor.execute(b.id)]);
+      expect(embed).toHaveBeenCalledTimes(1);
+      expect((await jobs.get(a.id, randomUUID(), true)).status).toBe(
+        "completed",
+      );
+      expect((await jobs.get(b.id, randomUUID(), true)).status).toBe(
+        "completed",
       );
     });
   },

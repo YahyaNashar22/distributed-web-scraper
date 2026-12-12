@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { reciprocalRankFusion, groundAnswer, REFUSAL } from "./retrieval.js";
+import {
+  reciprocalRankFusion,
+  groundAnswer,
+  REFUSAL,
+  fuseQueries,
+} from "./retrieval.js";
 import { validateExtraction, entityKey } from "./ontology.js";
 import type { StoredChunk } from "./types.js";
 
@@ -120,4 +125,16 @@ it("resolves reviewed bilingual roles and keeps item variants distinct", () => {
   ).not.toBe(
     entityKey({ ...node, type: "Item", name: "Sword", scope: "id 221001" }),
   );
+});
+
+it("keeps comparison subjects represented rather than filling the result with one page", () => {
+  const first = Array.from({ length: 8 }, (_, i) => ({
+    ...chunk(`a${i}`),
+    score: 1,
+    pageId: "a",
+  }));
+  const second = { ...chunk("b"), score: 1, pageId: "b" };
+  const result = fuseQueries([first, [second]]);
+  expect(result.filter((item) => item.pageId === "a")).toHaveLength(3);
+  expect(result.some((item) => item.pageId === "b")).toBe(true);
 });

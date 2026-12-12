@@ -74,6 +74,10 @@ export function chunkDocument(
   );
   if (fields.length)
     add(`Selector fields: ${JSON.stringify(Object.fromEntries(fields))}`);
+  const roles = String(document.extractedFields.role ?? "").match(
+    /Peleador|Luchador|Tanque|Mago|Asesino|Tirador|Soporte|Apoyo|Fighter|Tank|Mage|Assassin|Marksman|Support/gi,
+  );
+  if (roles?.length) add(`Separate selector roles: ${roles.join("; ")}`);
   for (const block of document.blocks) {
     if (block.type === "heading") {
       flush(false);

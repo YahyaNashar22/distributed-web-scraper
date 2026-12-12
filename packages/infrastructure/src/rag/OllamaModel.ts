@@ -1,3 +1,4 @@
+import { InvalidModelOutput } from "@scraper/application";
 import type { IRagModel, ModelResult } from "@scraper/application";
 
 interface OllamaConfig {
@@ -112,8 +113,16 @@ export class OllamaModel implements IRagModel {
       options: { temperature: 0, seed: 42, num_ctx: 8192, num_predict: 2200 },
     });
     const message = result.message as { content: string };
+    let value: unknown;
+    try {
+      value = JSON.parse(message.content);
+    } catch {
+      throw new InvalidModelOutput(
+        `Model returned invalid JSON: ${message.content.slice(0, 500)}`,
+      );
+    }
     return {
-      value: JSON.parse(message.content),
+      value,
       usage: {
         inputTokens: Number(result.prompt_eval_count ?? 0),
         outputTokens: Number(result.eval_count ?? 0),

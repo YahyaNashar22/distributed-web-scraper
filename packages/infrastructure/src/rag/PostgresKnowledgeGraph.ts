@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import {
+  InvalidModelOutput,
   entityKey,
   normalizeName,
   type IKnowledgeGraph,
@@ -64,7 +65,9 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
           identity.type === "Ability" &&
           !normalizeName(chunk.text).includes(normalizeName(identity.scope))
         )
-          throw new Error("Ability owner must appear in the chunk");
+          throw new InvalidModelOutput(
+            "Ability owner must appear in the chunk",
+          );
         const key = entityKey(identity);
         const { rows } = await client.query<{ id: string }>(
           "INSERT INTO kg_nodes(type,key,name) VALUES($1,$2,$3) ON CONFLICT(key) DO UPDATE SET key=EXCLUDED.key RETURNING id",
@@ -146,6 +149,7 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
     nodeIds: string[],
     depth: number,
     siteId?: string,
+    edgeTypes?: string[],
   ): Promise<Subgraph> {
     if (!nodeIds.length) return { nodes: [], edges: [], truncated: false };
     const { rows } = await this._pool.query<GraphEdge>(
@@ -153,7 +157,7 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
          SELECT DISTINCT e.id,e.source_id,e.target_id FROM kg_edges e JOIN kg_evidence ev ON ev.edge_id=e.id
          JOIN rag_chunks c ON c.id=ev.chunk_id JOIN document_versions v ON v.id=c.version_id
          JOIN pages p ON p.id=v.page_id AND p.current_version=v.version
-         WHERE p.removed_at IS NULL AND ($3::uuid IS NULL OR p.site_id=$3)
+         WHERE p.removed_at IS NULL AND ($3::uuid IS NULL OR p.site_id=$3) AND ($4::text[] IS NULL OR e.type=ANY($4))
        ), walk(node_id,depth,path,edge_id) AS (
          SELECT seed,0,ARRAY[seed],NULL::uuid FROM unnest($1::uuid[]) seed
          UNION ALL
@@ -169,7 +173,12 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
        JOIN pages p ON p.id=v.page_id AND p.current_version=v.version
        WHERE p.removed_at IS NULL AND ($3::uuid IS NULL OR p.site_id=$3)
        GROUP BY e.id,s.depth ORDER BY s.depth,e.id`,
-      [nodeIds, Math.max(1, Math.min(3, depth)), siteId ?? null],
+      [
+        nodeIds,
+        Math.max(1, Math.min(3, depth)),
+        siteId ?? null,
+        edgeTypes?.length ? edgeTypes : null,
+      ],
     );
     const edges = rows.slice(0, 100);
     const ids = [
@@ -188,14 +197,19 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
   }
   async merges() {
     return (
-      await this._pool.query(`SELECT n.id,n.type,n.key,n.name,
-      jsonb_agg(DISTINCT a.alias) AS aliases,
-      jsonb_agg(DISTINCT jsonb_build_object('url',p.normalized_url,'version',v.version,'span',ev.span)) AS evidence
+      await this._pool.query(`WITH mentions AS (
+      SELECT DISTINCT ON (n.id,p.id,a.alias) n.id,n.type,n.key,n.name,p.id AS page_id,a.alias,p.normalized_url AS url,v.version,ev.span
       FROM kg_nodes n JOIN kg_aliases a ON a.node_id=n.id JOIN kg_evidence ev ON ev.node_id=n.id
       JOIN rag_chunks c ON c.id=ev.chunk_id JOIN document_versions v ON v.id=c.version_id
       JOIN pages p ON p.id=v.page_id AND p.current_version=v.version
-      WHERE p.removed_at IS NULL AND ev.span ILIKE '%' || a.alias || '%'
-      GROUP BY n.id HAVING count(DISTINCT a.alias)>1 ORDER BY count(DISTINCT a.alias) DESC,n.name LIMIT 100`)
+      WHERE p.removed_at IS NULL AND position(a.alias in ev.span)>0 ORDER BY n.id,p.id,a.alias,ev.id
+    ), pairs AS (
+      SELECT a.id,a.type,a.key,a.name,
+      jsonb_build_object('alias',a.alias,'url',a.url,'version',a.version,'span',a.span) AS "left",
+      jsonb_build_object('alias',b.alias,'url',b.url,'version',b.version,'span',b.span) AS "right",
+      row_number() OVER(PARTITION BY a.id ORDER BY a.page_id,b.page_id,a.alias,b.alias) AS position
+      FROM mentions a JOIN mentions b ON a.id=b.id AND a.alias<b.alias AND a.page_id<>b.page_id
+    ) SELECT id,type,key,name,"left","right" FROM pairs ORDER BY position,type,name LIMIT 100`)
     ).rows;
   }
 }

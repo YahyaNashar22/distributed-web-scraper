@@ -48,6 +48,7 @@ export type {
   UserRole,
 } from "./ports/IUserRepository.js";
 export { FetchError } from "./errors/FetchError.js";
+export { InvalidModelOutput } from "./errors/InvalidModelOutput.js";
 export type {
   ICrawlTaskRepository,
   CrawlTaskContext,

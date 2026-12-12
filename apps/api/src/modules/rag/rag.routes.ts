@@ -21,6 +21,28 @@ export function createRagRouter(
   auth: AuthService,
 ) {
   const router = Router();
+  router.post("/rag/grade", auth.require("admin"), async (req, res) => {
+    const input = z
+      .object({
+        question: z.string().max(600),
+        expectedAnswer: z.string().max(3000),
+        expectedUnanswerable: z.boolean(),
+        evidence: z
+          .array(
+            z.object({ url: z.url(), quote: z.string().max(1500) }).strict(),
+          )
+          .max(12),
+        answer: z.string().max(10000),
+        refused: z.boolean(),
+      })
+      .strict()
+      .parse(req.body);
+    const job = await jobs.enqueue(
+      { kind: "grade", ...input },
+      res.locals.user.id,
+    );
+    res.status(202).json({ ...job, statusUrl: `/rag/jobs/${job.id}` });
+  });
   router.post("/ask", async (req, res) => {
     const input = request.parse(req.body);
     const job = await jobs.enqueue(
