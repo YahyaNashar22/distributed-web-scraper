@@ -18,7 +18,7 @@ export async function setup() {
     POSTGRES_PASSWORD: randomBytes(24).toString("hex"),
     POSTGRES_DB: "scraper_db",
     REDIS_HOST: "localhost",
-    REDIS_PORT: "6379",
+    REDIS_PORT: "6380",
     API_PORT: "3000",
     JWT_SECRET: randomBytes(32).toString("hex"),
     ADMIN_EMAIL: "admin@example.test",

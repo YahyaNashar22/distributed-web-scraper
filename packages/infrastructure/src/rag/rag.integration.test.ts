@@ -212,6 +212,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         "failed",
       );
       await jobs.retry(created.id);
+      expect(
+        (
+          await pool.query(
+            "SELECT count(*)::int AS count FROM rag_job_failures WHERE job_id=$1",
+            [created.id],
+          )
+        ).rows[0].count,
+      ).toBe(1);
       await jobs.fail(created.id, "Old failure", true, first);
       expect((await jobs.get(created.id, randomUUID(), true)).status).toBe(
         "pending",
@@ -259,6 +267,35 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await jobs.get(b.id, randomUUID(), true)).status).toBe(
         "completed",
       );
+    });
+    it("re-publishes a missing delivery once and leaves a running processor alone", async () => {
+      const created = await jobs.enqueue({
+        kind: "index",
+        pageId,
+        profile: "balanced",
+        graph: false,
+      });
+      await pool.query(
+        "UPDATE outbox_events SET published_at=NOW() WHERE payload->>'taskId'=$1",
+        [created.id],
+      );
+      const delivery = (await jobs.unfinishedDeliveries(null)).find(
+        (job) => job.id === created.id,
+      )!;
+      const results = await Promise.all([
+        jobs.redeliver(created.id, delivery.deliveryId),
+        jobs.redeliver(created.id, delivery.deliveryId),
+      ]);
+      expect(results.filter(Boolean)).toHaveLength(1);
+      const latest = (
+        await pool.query(
+          "SELECT id FROM outbox_events WHERE payload->>'taskId'=$1 ORDER BY created_at DESC,id DESC LIMIT 1",
+          [created.id],
+        )
+      ).rows[0].id;
+      await jobs.withLock(`rag-job:${created.id}`, async () => {
+        expect(await jobs.redeliver(created.id, latest)).toBe(false);
+      });
     });
   },
 );

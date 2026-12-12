@@ -66,6 +66,22 @@ export class AiWorkerApplication {
       console.error("AI job failed:", job?.data.taskId, error.message),
     );
     await this._worker.waitUntilReady();
+    let cursor: string | null = null;
+    let recovered = 0;
+    for (;;) {
+      const pending = await this._jobs.unfinishedDeliveries(cursor);
+      for (const job of pending) {
+        if (
+          !(await this._queue.getJob(job.deliveryId)) &&
+          (await this._jobs.redeliver(job.id, job.deliveryId))
+        )
+          recovered++;
+      }
+      if (pending.length < 250) break;
+      cursor = pending.at(-1)!.id;
+    }
+    if (recovered)
+      console.log(`Recovered ${recovered} missing AI queue deliveries`);
     this._loop = this.dispatchLoop();
   }
   private async dispatchLoop() {

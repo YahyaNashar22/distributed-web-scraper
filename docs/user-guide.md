@@ -38,7 +38,7 @@ The workflow is **source → crawl → documents → search/history**.
 | Frontend       | Dashboard, search, source configuration, document reading, help                    | Same address; no separate frontend process    |
 | Worker         | Fetches, renders if configured, extracts, stores, retries; dispatches outbox tasks | Follow its container logs                     |
 | PostgreSQL     | Sources, frontier, documents, raw responses, versions, links, dead letters         | `localhost:5433` from your computer           |
-| Redis          | Queue, shared host rate limits, robots cache                                       | `localhost:6379` from your computer           |
+| Redis          | Queue, shared host rate limits, robots cache                                       | `localhost:6380` from your computer           |
 | Fixture server | Synthetic static, JavaScript, and paginated websites                               | `http://localhost:8081` with the demo profile |
 | Migrate        | Applies new SQL migrations, then exits                                             | An exited status of 0 is expected             |
 
@@ -447,7 +447,7 @@ Use Docker for normal operation. For the earlier `npm -w` workflow with hot relo
    npm.cmd run build:packages
    ```
 
-2. Check host connection values in `.env`: `DATABASE_URL` must point to `localhost:5433` with your existing PostgreSQL user/password/database, and Redis must use `REDIS_HOST=localhost`, `REDIS_PORT=6379`. Docker-only hostnames `postgres` and `redis` do not resolve on Windows. URL-encode special characters in the database password. Compose supplies its own container connection values independently.
+2. Check host connection values in `.env`: `DATABASE_URL` must point to `localhost:5433` with your existing PostgreSQL user/password/database, and Redis must use `REDIS_HOST=localhost`, `REDIS_PORT=6380`. Docker-only hostnames `postgres` and `redis` do not resolve on Windows. Port 6380 keeps the project Redis separate from any local service using 6379. URL-encode special characters in the database password. Compose supplies its own container connection values independently.
 3. Start two terminals:
 
    ```powershell
@@ -630,7 +630,7 @@ Open **Graph**, search an entity name and choose a result. Set one, two or three
 
 The admin indexing panel lists failed embedding, extraction and answer jobs with their reasons and a **Retry** button. Network/server failures use the same three-attempt exponential-backoff pattern as crawling. Invalid JSON, unsupported spans or incompatible graph endpoints are rejected into this durable failed-job queue. Correct the model/prompt/configuration before retrying. Do not weaken validation just to remove an error count.
 
-`GET /rag/status` shows aggregates, model usage and recent failures. `POST /rag/jobs/:id/retry` retries one failed job through the outbox. This is separate from a crawl's URL failures in the original dashboard.
+On worker startup, unfinished database jobs are checked against their Redis deliveries. A missing delivery is published again through a new outbox event; a live processor holding its database lock is left alone. Failure history is retained even after a successful retry. `GET /rag/status` shows aggregates, model usage and recent failures. `POST /rag/jobs/:id/retry` retries one failed job through the outbox. This is separate from a crawl's URL failures in the original dashboard.
 
 ### Follow the code
 

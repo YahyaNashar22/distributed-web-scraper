@@ -96,14 +96,16 @@ export class PostgresRagJobs implements IRagJobs {
     deliveryId?: string,
   ): Promise<void> {
     await this._pool.query(
-      `UPDATE rag_jobs SET status=$2,last_error=$3,completed_at=CASE WHEN $2='failed' THEN NOW() END
+      `WITH failed AS (UPDATE rag_jobs SET status=$2,last_error=$3,completed_at=CASE WHEN $2='failed' THEN NOW() END
        WHERE id=$1 AND status IN ('pending','processing') AND ($4::uuid IS NULL OR $4=(
-         SELECT id FROM outbox_events WHERE event_type='rag.job.created' AND payload->>'taskId'=$1::text ORDER BY created_at DESC,id DESC LIMIT 1))`,
+         SELECT id FROM outbox_events WHERE event_type='rag.job.created' AND payload->>'taskId'=$1::text ORDER BY created_at DESC,id DESC LIMIT 1)) RETURNING id,attempts)
+       INSERT INTO rag_job_failures(job_id,attempt,delivery_id,reason,terminal) SELECT id,attempts,$4,$3,$5 FROM failed`,
       [
         id,
         terminal ? "failed" : "pending",
         reason.slice(0, 4000),
         deliveryId ?? null,
+        terminal,
       ],
     );
   }
@@ -123,6 +125,46 @@ export class PostgresRagJobs implements IRagJobs {
         [id],
       );
       return { id, status: "pending" };
+    });
+  }
+  async unfinishedDeliveries(
+    afterId: string | null,
+    limit = 250,
+  ): Promise<{ id: string; deliveryId: string }[]> {
+    return (
+      await this._pool.query<{ id: string; deliveryId: string }>(
+        `SELECT j.id,o.id AS "deliveryId" FROM rag_jobs j
+      JOIN LATERAL (SELECT id,published_at FROM outbox_events WHERE event_type='rag.job.created' AND payload->>'taskId'=j.id::text ORDER BY created_at DESC,id DESC LIMIT 1) o ON o.published_at IS NOT NULL
+      WHERE j.status IN ('pending','processing') AND ($1::uuid IS NULL OR j.id>$1) ORDER BY j.id LIMIT $2`,
+        [afterId, limit],
+      )
+    ).rows;
+  }
+  async redeliver(id: string, deliveryId: string): Promise<boolean> {
+    return this._transactions.execute(async (client) => {
+      const lock = await client.query<{ locked: boolean }>(
+        "SELECT pg_try_advisory_xact_lock(hashtextextended($1,0)) AS locked",
+        [`rag-job:${id}`],
+      );
+      if (!lock.rows[0]?.locked) return false;
+      const current = await client.query(
+        `SELECT id FROM rag_jobs WHERE id=$1 AND status IN ('pending','processing') FOR UPDATE`,
+        [id],
+      );
+      if (!current.rowCount) return false;
+      const latest = await client.query<{ id: string }>(
+        "SELECT id FROM outbox_events WHERE event_type='rag.job.created' AND payload->>'taskId'=$1 ORDER BY created_at DESC,id DESC LIMIT 1",
+        [id],
+      );
+      if (latest.rows[0]?.id !== deliveryId) return false;
+      await client.query("UPDATE rag_jobs SET status='pending' WHERE id=$1", [
+        id,
+      ]);
+      await client.query(
+        "INSERT INTO outbox_events(event_type,payload) SELECT event_type,payload FROM outbox_events WHERE id=$1",
+        [deliveryId],
+      );
+      return true;
     });
   }
   async get(id: string, userId: string, admin: boolean) {
