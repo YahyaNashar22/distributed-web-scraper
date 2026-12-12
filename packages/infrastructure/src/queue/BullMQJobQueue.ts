@@ -9,6 +9,9 @@ export class BullMQJobQueue<TData> implements IJobQueue<TData> {
     queueName: string,
     private readonly jobName: string,
     connection: ConnectionOptions,
+    private readonly _options: (data: TData) => {
+      priority?: number;
+    } = () => ({}),
   ) {
     this._queue = new Queue<unknown, unknown, string>(queueName, {
       connection,
@@ -36,11 +39,10 @@ export class BullMQJobQueue<TData> implements IJobQueue<TData> {
   }
 
   public async enqueue(data: TData, jobId?: string): Promise<string> {
-    const job = await this._queue.add(
-      this.jobName,
-      data,
-      jobId ? { jobId } : {},
-    );
+    const job = await this._queue.add(this.jobName, data, {
+      ...this._options(data),
+      ...(jobId ? { jobId } : {}),
+    });
 
     if (!job.id) {
       throw new Error("Job was created without id");

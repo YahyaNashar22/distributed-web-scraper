@@ -13,6 +13,11 @@ export { CheerioPageParser } from "./scraping/CheerioPageParser.js";
 export { UrlPolicy } from "./scraping/UrlPolicy.js";
 export { RedisRateLimiter } from "./scraping/RedisRateLimiter.js";
 export { RobotsPolicy } from "./scraping/RobotsPolicy.js";
+export { OllamaModel } from "./rag/OllamaModel.js";
+export { ragConfig } from "./rag/config.js";
+export { PostgresRagJobs } from "./rag/PostgresRagJobs.js";
+export { PostgresRagIndex } from "./rag/PostgresRagIndex.js";
+export { PostgresKnowledgeGraph } from "./rag/PostgresKnowledgeGraph.js";
 export { HttpPageFetcher, retryAfterMs } from "./scraping/HttpPageFetcher.js";
 export {
   BrowserManager,

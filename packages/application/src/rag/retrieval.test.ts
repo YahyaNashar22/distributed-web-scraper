@@ -1,0 +1,123 @@
+import { expect, it } from "vitest";
+import { reciprocalRankFusion, groundAnswer, REFUSAL } from "./retrieval.js";
+import { validateExtraction, entityKey } from "./ontology.js";
+import type { StoredChunk } from "./types.js";
+
+const chunk = (id: string): StoredChunk => ({
+  id,
+  pageId: "page",
+  versionId: "version",
+  version: 2,
+  sourceUrl: "https://example.com/item",
+  siteId: "site",
+  profile: "balanced",
+  title: "Long Sword",
+  text: "Long Sword costs 350 gold.",
+  headingPath: [],
+  contentHash: id,
+  extractedFields: {},
+});
+it("fuses ranks rather than incompatible raw scores", () => {
+  const result = reciprocalRankFusion(
+    [chunk("a"), chunk("b")],
+    [
+      { ...chunk("b"), distance: 0.2 },
+      { ...chunk("c"), distance: 0.1 },
+    ],
+  );
+  expect(result.map((x) => x.id)).toEqual(["b", "a", "c"]);
+  expect(result[0]!.score).toBeCloseTo(1 / 62 + 1 / 61);
+});
+it("removes unobserved chunk citations and unsupported quotes, refusing an uncited answer", () => {
+  const graph = { nodes: [], edges: [], truncated: false };
+  const retrieved = [{ ...chunk("a"), score: 1 }];
+  const result = groundAnswer(
+    {
+      claims: [
+        {
+          text: "It costs 350 gold.",
+          citations: [
+            { chunkId: "a", quote: "costs 350 gold" },
+            { chunkId: "invented", quote: "costs 350 gold" },
+          ],
+        },
+      ],
+    },
+    retrieved,
+    graph,
+  );
+  expect(result.citations).toHaveLength(1);
+  expect(result.citations[0]!.version).toBe(2);
+  expect(
+    groundAnswer(
+      {
+        claims: [
+          {
+            text: "It costs 1 gold.",
+            citations: [{ chunkId: "a", quote: "costs 1 gold" }],
+          },
+        ],
+      },
+      retrieved,
+      graph,
+    ).answer,
+  ).toBe(REFUSAL);
+});
+it("rejects unknown relations, incompatible endpoints and invented evidence", () => {
+  const nodes = [
+    {
+      type: "Champion",
+      name: "Renekton",
+      scope: "",
+      span: "Renekton is from Shurima.",
+    },
+    {
+      type: "Region",
+      name: "Shurima",
+      scope: "",
+      span: "Renekton is from Shurima.",
+    },
+  ];
+  const edge = {
+    type: "FROM_REGION",
+    source: 0,
+    target: 1,
+    properties: {},
+    span: "Renekton is from Shurima.",
+  };
+  expect(
+    validateExtraction({ nodes, edges: [edge] }, edge.span).edges,
+  ).toHaveLength(1);
+  expect(() =>
+    validateExtraction(
+      { nodes, edges: [{ ...edge, type: "INVENTED" }] },
+      edge.span,
+    ),
+  ).toThrow();
+  expect(() =>
+    validateExtraction(
+      { nodes, edges: [{ ...edge, type: "GRANTS_STAT" }] },
+      edge.span,
+    ),
+  ).toThrow("endpoints");
+  expect(() =>
+    validateExtraction(
+      { nodes, edges: [{ ...edge, span: "He lives in Demacia." }] },
+      edge.span,
+    ),
+  ).toThrow("span");
+});
+it("resolves reviewed bilingual roles and keeps item variants distinct", () => {
+  const node = {
+    type: "Role" as const,
+    name: "Tanque",
+    scope: "",
+    span: "Tanque",
+  };
+  expect(entityKey(node)).toBe(entityKey({ ...node, name: "Tank" }));
+  expect(
+    entityKey({ ...node, type: "Item", name: "Sword", scope: "id 1001" }),
+  ).not.toBe(
+    entityKey({ ...node, type: "Item", name: "Sword", scope: "id 221001" }),
+  );
+});

@@ -27,6 +27,7 @@ COPY package.json ./
 COPY database database
 COPY scripts scripts
 COPY config config
+COPY prompts prompts
 RUN mkdir artifacts && chown node:node artifacts
 USER node
 EXPOSE 3000
@@ -39,6 +40,7 @@ COPY package.json ./
 COPY database database
 COPY scripts scripts
 COPY config config
+COPY prompts prompts
 RUN mkdir artifacts && chown node:node artifacts
 USER node
 CMD ["node", "apps/worker/dist/main.js"]

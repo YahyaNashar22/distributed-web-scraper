@@ -31,6 +31,11 @@ import { createDlqRouter } from "./modules/dlq/dlq.routes.js";
 import { createSiteRouter } from "./modules/sites/site.routes.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
 import { openapi } from "./openapi.js";
+import {
+  PostgresRagJobs,
+  PostgresKnowledgeGraph,
+} from "@scraper/infrastructure";
+import { createRagRouter } from "./modules/rag/rag.routes.js";
 
 export async function bootstrap(): Promise<void> {
   const config = loadConfig();
@@ -72,6 +77,13 @@ export async function bootstrap(): Promise<void> {
     const monitor = new PostgresCrawlMonitor(pool, transactions);
     const protectedRouter = Router();
     protectedRouter.use(auth.require());
+    protectedRouter.use(
+      createRagRouter(
+        new PostgresRagJobs(pool, transactions),
+        new PostgresKnowledgeGraph(pool, transactions),
+        auth,
+      ),
+    );
     protectedRouter.use(
       "/crawls",
       createCrawlRouter(

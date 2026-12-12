@@ -1,0 +1,180 @@
+import type { Pool } from "pg";
+import {
+  ApplicationError,
+  type AiJob,
+  type AiPayload,
+  type IRagJobs,
+  type ModelUsage,
+  type ChunkProfile,
+} from "@scraper/application";
+import type { PostgresTransactionManager } from "../database/PostgresTransactionManager.js";
+
+export class PostgresRagJobs implements IRagJobs {
+  constructor(
+    private readonly _pool: Pool,
+    private readonly _transactions: PostgresTransactionManager,
+  ) {}
+
+  async withLock<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const client = await this._pool.connect();
+    try {
+      // Session lock, not a transaction: model calls never hold a DB transaction open.
+      await client.query("SELECT pg_advisory_lock(hashtextextended($1,0))", [
+        key,
+      ]);
+      return await work();
+    } finally {
+      await client.query("SELECT pg_advisory_unlock(hashtextextended($1,0))", [
+        key,
+      ]);
+      client.release();
+    }
+  }
+  async enqueue(payload: AiPayload, userId?: string) {
+    const { rows } = await this._pool.query(
+      "INSERT INTO rag_jobs(payload,created_by) VALUES($1::jsonb,$2) RETURNING id,status",
+      [JSON.stringify(payload), userId ?? null],
+    );
+    return rows[0] as { id: string; status: string };
+  }
+  async schedule(
+    input: {
+      profile: ChunkProfile;
+      graph: boolean;
+      pageIds?: string[] | undefined;
+      siteId?: string | undefined;
+      limit: number;
+    },
+    userId: string,
+  ) {
+    return this._transactions.execute(async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        `SELECT p.id FROM pages p JOIN sites s ON s.id=p.site_id
+         WHERE p.current_version>0 AND p.removed_at IS NULL AND s.enabled
+         AND ($1::uuid IS NULL OR p.site_id=$1) AND ($2::uuid[] IS NULL OR p.id=ANY($2))
+         ORDER BY p.id LIMIT $3`,
+        [input.siteId ?? null, input.pageIds ?? null, input.limit],
+      );
+      for (const row of rows)
+        await client.query(
+          `INSERT INTO rag_jobs(payload,created_by) VALUES($1::jsonb,$2)`,
+          [
+            JSON.stringify({
+              kind: "index",
+              pageId: row.id,
+              profile: input.profile,
+              graph: input.graph,
+            }),
+            userId,
+          ],
+        );
+      return {
+        scheduled: rows.length,
+        profile: input.profile,
+        graph: input.graph,
+      };
+    });
+  }
+  async begin(id: string): Promise<AiJob | null> {
+    const { rows } = await this._pool.query<AiJob>(
+      `UPDATE rag_jobs SET status='processing',attempts=attempts+1,last_error=NULL
+       WHERE id=$1 AND status IN ('pending','processing') RETURNING id,payload,status,attempts,created_by AS "createdBy"`,
+      [id],
+    );
+    return rows[0] ?? null;
+  }
+  async complete(id: string, result: unknown): Promise<void> {
+    await this._pool.query(
+      "UPDATE rag_jobs SET status='completed',result=$2::jsonb,completed_at=NOW(),last_error=NULL WHERE id=$1 AND status='processing'",
+      [id, JSON.stringify(result)],
+    );
+  }
+  async fail(
+    id: string,
+    reason: string,
+    terminal: boolean,
+    deliveryId?: string,
+  ): Promise<void> {
+    await this._pool.query(
+      `UPDATE rag_jobs SET status=$2,last_error=$3,completed_at=CASE WHEN $2='failed' THEN NOW() END
+       WHERE id=$1 AND status IN ('pending','processing') AND ($4::uuid IS NULL OR $4=(
+         SELECT id FROM outbox_events WHERE event_type='rag.job.created' AND payload->>'taskId'=$1::text ORDER BY created_at DESC,id DESC LIMIT 1))`,
+      [
+        id,
+        terminal ? "failed" : "pending",
+        reason.slice(0, 4000),
+        deliveryId ?? null,
+      ],
+    );
+  }
+  async retry(id: string) {
+    return this._transactions.execute(async (client) => {
+      const { rowCount } = await client.query(
+        "UPDATE rag_jobs SET status='pending',last_error=NULL,completed_at=NULL WHERE id=$1 AND status='failed'",
+        [id],
+      );
+      if (!rowCount)
+        throw new ApplicationError(
+          "CONFLICT",
+          "Only a failed AI job can be retried",
+        );
+      await client.query(
+        "INSERT INTO outbox_events(event_type,payload) VALUES('rag.job.created',jsonb_build_object('taskId',$1::text))",
+        [id],
+      );
+      return { id, status: "pending" };
+    });
+  }
+  async get(id: string, userId: string, admin: boolean) {
+    const { rows } = await this._pool.query(
+      `SELECT id,payload,status,attempts,result,last_error AS error,created_at AS "createdAt",completed_at AS "completedAt"
+       FROM rag_jobs WHERE id=$1 AND ($3 OR created_by=$2)`,
+      [id, userId, admin],
+    );
+    return rows[0] ?? null;
+  }
+  async status() {
+    const [jobs, chunks, graph, usage, failures] = await Promise.all([
+      this._pool.query(
+        "SELECT payload->>'kind' AS kind,status,count(*)::int AS count FROM rag_jobs GROUP BY 1,2 ORDER BY 1,2",
+      ),
+      this._pool.query(
+        `SELECT c.profile,count(*)::int AS chunks,count(DISTINCT v.page_id)::int AS pages,count(c.embedding_model)::int AS embedded,count(c.graph_model)::int AS extracted FROM rag_chunks c JOIN document_versions v ON v.id=c.version_id JOIN pages p ON p.id=v.page_id AND p.current_version=v.version WHERE p.removed_at IS NULL GROUP BY c.profile`,
+      ),
+      this._pool.query(
+        "SELECT (SELECT count(*)::int FROM kg_nodes) AS nodes,(SELECT count(*)::int FROM kg_edges) AS edges,(SELECT count(*)::int FROM kg_evidence) AS evidence",
+      ),
+      this._pool.query(
+        'SELECT operation,model,count(*)::int AS calls,sum(input_tokens)::bigint AS "inputTokens",sum(output_tokens)::bigint AS "outputTokens",sum(duration_ms)::bigint AS "durationMs",sum(cost_usd) AS "costUsd" FROM rag_model_usage GROUP BY operation,model ORDER BY operation,model',
+      ),
+      this._pool.query(
+        "SELECT id,payload,last_error AS error,attempts FROM rag_jobs WHERE status='failed' ORDER BY created_at DESC LIMIT 30",
+      ),
+    ]);
+    return {
+      jobs: jobs.rows,
+      indexes: chunks.rows,
+      graph: graph.rows[0],
+      usage: usage.rows,
+      failures: failures.rows,
+    };
+  }
+  async recordUsage(
+    jobId: string,
+    operation: string,
+    model: string,
+    usage: ModelUsage,
+  ): Promise<void> {
+    await this._pool.query(
+      "INSERT INTO rag_model_usage(job_id,operation,model,input_tokens,output_tokens,duration_ms) VALUES($1,$2,$3,$4,$5,$6)",
+      [
+        jobId,
+        operation,
+        model,
+        usage.inputTokens,
+        usage.outputTokens,
+        usage.durationMs,
+      ],
+    );
+  }
+}

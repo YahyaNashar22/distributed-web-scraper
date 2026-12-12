@@ -1,0 +1,209 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import { beforeAll, afterAll, beforeEach, describe, it, expect } from "vitest";
+import { chunkDocument, type GraphExtraction } from "@scraper/application";
+import { PostgresTransactionManager } from "../database/PostgresTransactionManager.js";
+import { PostgresRagJobs } from "./PostgresRagJobs.js";
+import { PostgresRagIndex } from "./PostgresRagIndex.js";
+import { PostgresKnowledgeGraph } from "./PostgresKnowledgeGraph.js";
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)(
+  "RAG storage and graph updates",
+  () => {
+    const schema = `test_rag_${randomUUID().replaceAll("-", "")}`;
+    const pool = new Pool({
+      connectionString: process.env.TEST_DATABASE_URL,
+      options: `-c search_path=${schema},public`,
+    });
+    const tx = new PostgresTransactionManager(pool),
+      index = new PostgresRagIndex(pool, tx),
+      graph = new PostgresKnowledgeGraph(pool, tx),
+      jobs = new PostgresRagJobs(pool, tx);
+    let siteId: string, pageId: string;
+    const vector = [1, ...Array<number>(1023).fill(0)];
+    const document = {
+      title: "Renekton",
+      blocks: [
+        {
+          type: "paragraph" as const,
+          text: "Renekton is Nasus's brother. Nasus is from Shurima.",
+        },
+      ],
+      extractedFields: {},
+      links: [],
+    };
+    beforeAll(async () => {
+      await pool.query(`CREATE SCHEMA ${schema}`);
+      const directory = new URL(
+        "../../../../database/migrations/",
+        import.meta.url,
+      );
+      for (const file of readdirSync(directory).sort())
+        await pool.query(readFileSync(new URL(file, directory), "utf8"));
+    });
+    afterAll(async () => {
+      await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+      await pool.end();
+    });
+    beforeEach(async () => {
+      await pool.query(
+        "TRUNCATE sites,users,rag_embedding_cache,rag_extraction_cache,kg_nodes CASCADE",
+      );
+      siteId = (
+        await pool.query(
+          "INSERT INTO sites(name,hostname,seed_url,fetch_strategy,enabled) VALUES('Test','example.test','https://example.test/','http',true) RETURNING id",
+        )
+      ).rows[0].id;
+      pageId = (
+        await pool.query(
+          "INSERT INTO pages(site_id,normalized_url,current_version) VALUES($1,'https://example.test/renekton',1) RETURNING id",
+          [siteId],
+        )
+      ).rows[0].id;
+      await pool.query(
+        "INSERT INTO document_versions(page_id,version,title,content_blocks,plain_text,content_hash,crawled_at) VALUES($1,1,$2,$3::jsonb,$4,'hash',NOW())",
+        [
+          pageId,
+          document.title,
+          JSON.stringify(document.blocks),
+          document.blocks[0]!.text,
+        ],
+      );
+    });
+    async function prepare() {
+      const page = (await index.page(pageId))!;
+      await index.replaceChunks(
+        page,
+        "balanced",
+        chunkDocument(document),
+        true,
+      );
+      const id = (await pool.query("SELECT id FROM rag_chunks LIMIT 1")).rows[0]
+        .id;
+      const chunk = (await index.chunk(id))!;
+      await index.saveEmbedding(chunk, "model-a", vector, true);
+      return chunk;
+    }
+    it("hides old versions immediately, enrolls a single-page refresh and reuses embeddings", async () => {
+      const chunk = await prepare();
+      expect(await index.cachedEmbedding("model-a", chunk.contentHash)).toEqual(
+        vector,
+      );
+      expect(
+        await index.cachedEmbedding("model-b", chunk.contentHash),
+      ).toBeNull();
+      expect(
+        await index.retrieve("Renekton", vector, "model-a", "balanced", siteId),
+      ).toHaveLength(1);
+      expect(
+        await index.retrieve(
+          "Renekton",
+          vector,
+          "model-a",
+          "balanced",
+          randomUUID(),
+        ),
+      ).toHaveLength(0);
+      await pool.query(
+        "INSERT INTO document_versions(page_id,version,title,content_blocks,plain_text,content_hash,crawled_at) VALUES($1,2,'New','[]','Changed','newhash',NOW())",
+        [pageId],
+      );
+      await pool.query("UPDATE pages SET current_version=2 WHERE id=$1", [
+        pageId,
+      ]);
+      expect(
+        await index.retrieve("Renekton", vector, "model-a", "balanced"),
+      ).toHaveLength(0);
+      expect(
+        (
+          await pool.query(
+            "SELECT payload FROM rag_jobs WHERE payload->>'kind'='index'",
+          )
+        ).rows,
+      ).toHaveLength(1);
+      expect(await index.chunk(chunk.id)).toBeNull();
+    });
+    it("traverses two supported hops, respects site filters and removes unsupported edges", async () => {
+      const chunk = await prepare();
+      const extraction: GraphExtraction = {
+        nodes: [
+          {
+            type: "Champion",
+            name: "Renekton",
+            scope: "",
+            span: document.blocks[0]!.text,
+          },
+          {
+            type: "Champion",
+            name: "Nasus",
+            scope: "",
+            span: document.blocks[0]!.text,
+          },
+          {
+            type: "Region",
+            name: "Shurima",
+            scope: "",
+            span: document.blocks[0]!.text,
+          },
+        ],
+        edges: [
+          {
+            type: "RELATED_TO",
+            source: 0,
+            target: 1,
+            properties: { relationship: "brother" },
+            span: "Renekton is Nasus's brother.",
+          },
+          {
+            type: "FROM_REGION",
+            source: 1,
+            target: 2,
+            properties: {},
+            span: "Nasus is from Shurima.",
+          },
+        ],
+      };
+      await graph.saveExtraction(chunk, "model", extraction);
+      await graph.saveExtraction(chunk, "model", extraction);
+      const seed = (
+        await graph.matchNodes("Where is Renekton's brother from?")
+      )[0]!;
+      const result = await graph.neighborhood([seed.id], 2);
+      expect(result.edges).toHaveLength(2);
+      expect(result.edges.some((edge) => edge.depth === 2)).toBe(true);
+      expect(
+        result.edges.every((edge) => edge.evidence[0]!.version === 1),
+      ).toBe(true);
+      expect(
+        (await graph.neighborhood([seed.id], 2, randomUUID())).edges,
+      ).toHaveLength(0);
+      await graph.saveExtraction(chunk, "model", { nodes: [], edges: [] });
+      expect((await graph.neighborhood([seed.id], 2)).edges).toHaveLength(0);
+    });
+    it("records durable model failures, permits admin retry and fences older deliveries", async () => {
+      const created = await jobs.enqueue({
+        kind: "index",
+        pageId,
+        profile: "balanced",
+        graph: true,
+      });
+      const first = (
+        await pool.query(
+          "SELECT id FROM outbox_events WHERE payload->>'taskId'=$1",
+          [created.id],
+        )
+      ).rows[0].id;
+      await jobs.begin(created.id);
+      await jobs.fail(created.id, "Invalid model JSON", true, first);
+      expect((await jobs.get(created.id, randomUUID(), true)).status).toBe(
+        "failed",
+      );
+      await jobs.retry(created.id);
+      await jobs.fail(created.id, "Old failure", true, first);
+      expect((await jobs.get(created.id, randomUUID(), true)).status).toBe(
+        "pending",
+      );
+    });
+  },
+);

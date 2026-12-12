@@ -16,11 +16,26 @@ import {
   PostgresTransactionManager,
 } from "@scraper/infrastructure";
 import { WorkerApplication } from "./WorkerApplication.js";
+import { readFile } from "node:fs/promises";
+import {
+  AI_QUEUE_NAME,
+  ProcessAiJob,
+  type AiJobData,
+} from "@scraper/application";
+import {
+  OllamaModel,
+  PostgresRagJobs,
+  PostgresRagIndex,
+  PostgresKnowledgeGraph,
+  ragConfig,
+} from "@scraper/infrastructure";
+import { AiWorkerApplication } from "./AiWorkerApplication.js";
 import { workerConfig } from "./config.js";
 
 export async function bootstrap(): Promise<void> {
   dotenv({ path: new URL("../../../.env", import.meta.url) });
   const config = workerConfig.parse(process.env);
+  const rag = ragConfig.parse(process.env);
   const connection = {
     host: config.REDIS_HOST,
     port: config.REDIS_PORT,
@@ -60,7 +75,60 @@ export async function bootstrap(): Promise<void> {
     connection,
     config.WORKER_CONCURRENCY,
   );
+  const aiQueue = new Queue<AiJobData>(AI_QUEUE_NAME, { connection });
+  aiQueue.on("error", (error) => console.error("AI queue error:", error));
+  const aiPublisher = new BullMQJobQueue<AiJobData>(
+    AI_QUEUE_NAME,
+    "process-ai-job",
+    { ...connection, maxRetriesPerRequest: 1 },
+    (data) => ({ priority: data.priority ?? 3 }),
+  );
+  const jobs = new PostgresRagJobs(database.getPool(), transactions);
+  const prompts = await Promise.all(
+    ["extract", "answer", "rewrite"].map(
+      async (name) =>
+        [
+          name,
+          await readFile(
+            new URL(`../../../prompts/${name}.txt`, import.meta.url),
+            "utf8",
+          ),
+        ] as const,
+    ),
+  );
+  const ai = new AiWorkerApplication(
+    new ProcessAiJob(
+      jobs,
+      new PostgresRagIndex(
+        database.getPool(),
+        transactions,
+        rag.RAG_MAX_DISTANCE,
+      ),
+      new PostgresKnowledgeGraph(database.getPool(), transactions),
+      new OllamaModel({
+        url: rag.OLLAMA_URL,
+        embeddingModel: rag.RAG_EMBEDDING_MODEL,
+        chatModel: rag.RAG_CHAT_MODEL,
+        timeoutMs: rag.RAG_MODEL_TIMEOUT_MS,
+      }),
+      Object.fromEntries(prompts) as {
+        extract: string;
+        answer: string;
+        rewrite: string;
+      },
+    ),
+    jobs,
+    new OutboxDispatcher(
+      database.getPool(),
+      transactions,
+      aiPublisher,
+      "rag.job.created",
+    ),
+    aiQueue,
+    connection,
+  );
   const cleanup = async () => {
+    await ai.stop();
     await application.stop();
     await Promise.all([
       browsers.close(),
@@ -68,11 +136,14 @@ export async function bootstrap(): Promise<void> {
       queue.close(),
       redis.quit(),
       database.close(),
+      aiPublisher.close(),
+      aiQueue.close(),
     ]);
   };
   try {
     await database.checkConnection();
     await application.start();
+    if (rag.RAG_ENABLED) await ai.start();
   } catch (error) {
     await cleanup();
     throw error;

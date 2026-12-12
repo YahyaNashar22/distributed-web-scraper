@@ -8,7 +8,7 @@ x-app-env: &app-env
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:0.8.2-pg17-bookworm
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-scraper}
@@ -89,6 +89,13 @@ services:
       CRAWLER_USER_AGENT: ${CRAWLER_USER_AGENT:?Run node scripts/start.mjs and set your contact address}
       LOCAL_CRAWL_HOSTS: ${LOCAL_CRAWL_HOSTS:-fixture-static,fixture-browser,fixture-paginated}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      RAG_ENABLED: ${RAG_ENABLED:-true}
+      OLLAMA_URL: ${DOCKER_OLLAMA_URL:-http://host.docker.internal:11434}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+      RAG_CHAT_MODEL: ${RAG_CHAT_MODEL:-qwen3.5:4b}
+      RAG_MODEL_TIMEOUT_MS: ${RAG_MODEL_TIMEOUT_MS:-120000}
+      RAG_MAX_DISTANCE: ${RAG_MAX_DISTANCE:-0.6}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
