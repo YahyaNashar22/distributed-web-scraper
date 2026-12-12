@@ -2,6 +2,8 @@
 
 A TypeScript crawler for League of Legends reference material, with distributed workers, structured extraction, version history and searchable results.
 
+**Phase 2 track: Track 1 — GraphRAG**, including a standard hybrid/vector RAG baseline. Both use the existing archive; the graph adds evidence-backed relationship traversal. The [ontology](graph/ontology.md) defines the allowed entities, relationships and identity rules.
+
 - [Complete usage and operations guide](docs/user-guide.md): setup, frontend, crawls, results, logs, API, exports, troubleshooting and development.
 - [Submission report](docs/phase-1-report.pdf) ([editable source](docs/phase-1-report.md)): architecture, source compliance, validation and measured results.
 

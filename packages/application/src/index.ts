@@ -37,6 +37,7 @@ export interface CrawlJobData {
 }
 export const CRAWL_QUEUE_NAME = "crawl-tasks";
 export { retryAfterMs } from "./utils/retryAfterMs.js";
+export * from "./rag/chunkDocument.js";
 export type {
   IUserRepository,
   User,
