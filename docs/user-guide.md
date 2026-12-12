@@ -1,6 +1,6 @@
 # League Archive: usage and operations guide
 
-This guide takes you from a checkout to a working crawl, searchable results, version history, exports, and daily operations. Commands run from the repository root. PowerShell examples use `npm.cmd` because some Windows execution policies block `npm.ps1`; on other shells, use `npm`.
+This guide takes you from a checkout to a working crawl, searchable results, version history, cited RAG/GraphRAG answers, exports, and daily operations. Commands run from the repository root. PowerShell examples use `npm.cmd` because some Windows execution policies block `npm.ps1`; on other shells, use `npm`.
 
 ## Contents
 
@@ -25,17 +25,19 @@ This guide takes you from a checkout to a working crawl, searchable results, ver
 
 ## Understand the application
 
-The workflow is **source → crawl → documents → search/history**.
+The workflow is **source → crawl → documents → index → ask/check evidence**. Keyword search and version history remain available without model indexing.
 
 - A **source** stores a website's seed URL, request rate, fetching strategy, and extraction settings. Saving one does not fetch its page content or start a crawl.
 - A **crawl** is a bounded run against one source. Its tasks are URLs, distributed through Redis/BullMQ to separate workers.
 - A **document** is a cleaned page with structured headings, paragraphs, lists, tables, extracted fields, and links.
 - A **version** is a retained snapshot of changed cleaned content. Fetching an unchanged page does not create another version.
+- A **chunk** is a headed passage from one saved version. Embeddings make those passages searchable by meaning.
+- A **graph fact** links named entities and retains the source passage that supports the relationship.
 
 | Component      | Job                                                                                | Local access                                  |
 | -------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- |
 | API            | Authentication, source/crawl controls, search, documents; serves the frontend      | `http://localhost:3000`                       |
-| Frontend       | Dashboard, search, source configuration, document reading, help                    | Same address; no separate frontend process    |
+| Frontend       | Dashboard, library, source configuration, versions, Ask, Graph and help            | Same address; no separate frontend process    |
 | Worker         | Fetches, renders if configured, extracts, stores, retries; dispatches outbox tasks | Follow its container logs                     |
 | PostgreSQL     | Sources, frontier, documents, raw responses, versions, links, dead letters         | `localhost:5433` from your computer           |
 | Redis          | Queue, shared host rate limits, robots cache                                       | `localhost:6380` from your computer           |
@@ -117,7 +119,7 @@ Keep this synthetic dataset distinct from real-site assignment evidence.
 
 ## Configure a real source
 
-Review the [selected sources and compliance evidence in the report](phase-1-report.md#source-compliance-and-provenance). The profiles in `config/submission-sites.json` cover static Wiki articles, a JavaScript champion encyclopedia in Spanish, and a paginated item database with more than 500 verified pages. Set a real contact in `CRAWLER_USER_AGENT`, review the current policies, then run `node scripts/register-sources.mjs` to add missing profiles. It does not start crawls or overwrite existing configurations. You can also configure another permitted source in the UI.
+Review the [selected sources and compliance evidence in the report](project-report.md#source-compliance-and-provenance). The profiles in `config/submission-sites.json` cover static Wiki articles, a JavaScript champion encyclopedia in Spanish, and a paginated item database with more than 500 verified pages. Set a real contact in `CRAWLER_USER_AGENT`, review the current policies, then run `node scripts/register-sources.mjs` to add missing profiles. It does not start crawls or overwrite existing configurations. You can also configure another permitted source in the UI.
 
 Open **Sources → Add an approved source** as an admin.
 
@@ -569,7 +571,7 @@ Invoke-RestMethod http://localhost:8081/control -Method Post -ContentType 'appli
 
 Changing `revision` changes fixture content; re-crawl to observe a new version. Add a known fixture path to `gone` and re-crawl to exercise 404/removal. A failure entry such as `"/static/": { "status": 429, "times": 1, "retryAfter": 2 }` produces one rate-limit response; omitting `times` makes it persistent. Send empty `failures` and `gone` to restore normal responses. Each update resets fixture request counters. Use `scripts/faults.mjs` for the complete automated sequence.
 
-See [the report](phase-1-report.md) for the architecture, measured results and limitations. Local fixtures are separate from real-source evidence.
+See [the report](project-report.md) for the architecture, measured results and limitations. Local fixtures are separate from real-source evidence.
 
 ## Ask questions with RAG and GraphRAG
 
@@ -587,7 +589,7 @@ Keep Ollama running. The embedding model turns text into 1,024-dimensional vecto
 
 Run the project normally with `node scripts/start.mjs --demo -d`. Native workers use `OLLAMA_URL=http://localhost:11434`; Docker workers use `http://host.docker.internal:11434`. Set `DOCKER_OLLAMA_URL` for a different server. On Linux the Compose host-gateway mapping is supplied, but Ollama must listen on an address reachable from the container. Keep that service on a trusted network. The API never calls Ollama directly.
 
-The default configuration uses `RAG_ENABLED=true`, `RAG_EMBEDDING_MODEL=qwen3-embedding:0.6b`, `RAG_CHAT_MODEL=qwen3.5:4b`, `RAG_MODEL_TIMEOUT_MS=120000` and `RAG_MAX_DISTANCE=0.6`. The distance threshold is a retrieval setting, not a confidence score. A different embedding model must support the stored 1,024 dimensions; changing dimensions requires a vector-table/index migration. Re-index after changing models. Cache keys include the actual model digest, so different weights do not share embeddings.
+The default configuration uses `RAG_ENABLED=true`, `RAG_EMBEDDING_MODEL=qwen3-embedding:0.6b`, `RAG_CHAT_MODEL=qwen3.5:4b`, `RAG_MODEL_TIMEOUT_MS=120000` and `RAG_MAX_DISTANCE=0.6`. The distance threshold is a retrieval setting, not a confidence score. A different embedding model must support the stored 1,024 dimensions; changing dimensions requires a vector-table/index migration. Re-index after changing models. Cache keys include the actual model digest, so different weights do not share embeddings. Workers read model identity at startup: restart them after pulling or changing model weights. Tags can change; the report records the exact local digests used for its measurements.
 
 ### Index saved pages
 
@@ -611,12 +613,12 @@ Re-indexing unchanged content reuses embeddings and extraction results. Once a p
 ### Ask and check an answer
 
 1. Open **Ask** and enter a complete question. There is no conversation memory; repeat the subject instead of asking only "What does it cost?".
-2. Choose **Hybrid RAG** or **GraphRAG**. Hybrid combines keyword and vector ranking. GraphRAG also follows supported relationships for two hops.
+2. Choose **Hybrid RAG** or **GraphRAG**. Hybrid combines keyword and vector ranking. GraphRAG also follows supported outgoing relationships for two hops.
 3. Optionally filter a source. A filter applies to keyword results, vector results and graph evidence. Clear it when a question needs different sites.
 4. Select **Ask**. The browser waits for the queued worker job; you can follow its activity with `docker compose logs -f worker`.
-5. Read the answer and its numbered citations. Each source opens the original URL and shows the quoted snippet and saved document version. **Retrieved passages** lets you inspect what the model actually received.
+5. Read the answer and its numbered citations. Each numbered citation opens the original URL. Its source card shows the snippet and version; **Read saved version** opens the archived content that supported the answer. Short numeric quotes show surrounding text for context. **Retrieved passages** lets you inspect what the model actually received.
 
-Try `What purchase cost does the Wiki snapshot list for Long Sword?`, then `Which roles does Kayle's twin sister have?`. For a cross-site comparison, ask why the saved Health Potion prices differ. The Data Base record is explicitly a Classic edition; its price must not be presented as the Wiki's current-edition price.
+Try `What purchase cost does the Wiki snapshot list for Long Sword?`, then `Which roles does Renekton's brother have?`. For a cross-site comparison, ask why the saved Health Potion prices differ. The Data Base record is explicitly a Classic edition; its price must not be presented as the Wiki's current-edition price.
 
 When evidence is insufficient, the answer is `I don't know based on the provided information.` Citations to unknown chunks or quotes absent from a retrieved chunk are discarded; a claim without a valid citation is removed. This checks references and quoted evidence, not logical entailment of every sentence. Evaluate answer correctness separately. A model can still misunderstand a passage, miss a relationship or refuse despite having enough evidence.
 
@@ -628,7 +630,7 @@ Open **Graph**, search an entity name and choose a result. Set one, two or three
 
 ### Failed AI jobs
 
-The admin indexing panel lists failed embedding, extraction and answer jobs with their reasons and a **Retry** button. Network/server failures use the same three-attempt exponential-backoff pattern as crawling. Invalid JSON, unsupported spans or incompatible graph endpoints are rejected into this durable failed-job queue. Correct the model/prompt/configuration before retrying. Do not weaken validation just to remove an error count.
+The admin indexing panel lists failed embedding, extraction and answer jobs with their reasons and a **Retry** button. Network/server failures use the same three-attempt exponential-backoff pattern as crawling. Invalid JSON, unsupported spans or incompatible graph endpoints are rejected into this durable failed-job queue. Correct the model/prompt/configuration before retrying. Rejected extraction responses and their reasons are cached in `rag_extraction_cache.rejection`. Retrying unchanged input reuses the rejection; change the relevant prompt, model or source content before expecting a new extraction call. Do not weaken validation just to remove an error count.
 
 On worker startup, unfinished database jobs are checked against their Redis deliveries. A missing delivery is published again through a new outbox event; a live processor holding its database lock is left alone. Failure history is retained even after a successful retry. `GET /rag/status` shows aggregates, model usage and recent failures. `POST /rag/jobs/:id/retry` retries one failed job through the outbox. This is separate from a crawl's URL failures in the original dashboard.
 
@@ -644,7 +646,7 @@ The useful path to read is:
 6. `apps/worker/src/AiWorkerApplication.ts`: retries, recovery and outbox dispatch.
 7. `apps/api/src/modules/rag/rag.routes.ts` and `apps/web/public/rag.js`: authenticated job submission and the user interface.
 
-A question rewrite produces at most three searches, one per named comparison subject where needed. Their keyword/vector ranks are fused, with a per-page cap to preserve source diversity. Graph mode adds evidence from relevant ontology edges. Generation sees bounded passages and compact graph facts. There are no open-ended agent/tool loops.
+A question rewrite produces at most three searches, one per named comparison subject where needed. When the question explicitly names a website, the rewriter can scope that search to an indexed source ID; a user-selected source filter always takes precedence. Each planned search retains two leading candidates before rank fusion, with a per-page cap to preserve comparison subjects. Graph mode adds evidence from relevant outgoing ontology edges, preserving two leading passages per planned search so graph facts do not displace every comparison subject. The explorer can show relationships in both directions; answer traversal avoids expanding through shared roles/statistics to unrelated entities. Generation sees bounded passages and compact graph facts. There are no open-ended agent/tool loops.
 
 ### API additions
 
@@ -661,24 +663,55 @@ node scripts/evaluate-rag.mjs --profile=balanced --mode=both
 node scripts/evaluate-rag.mjs --profile=compact --mode=rag
 ```
 
-The evaluator submits questions through the authenticated API, polls their jobs and submits answer grading as another worker job. It saves progress after each answer and resumes successful entries when rerun. Use a new `--output=PATH` to start a fresh experiment after changing code, models or prompts.
+The evaluator waits for background indexing to settle, then submits questions through the authenticated API, polls their jobs and submits answer grading as another worker job. It saves progress after each answer and resumes successful entries when rerun. Results record the source commit, prompt/question hashes and retrieval-code fingerprint. A changed pipeline cannot silently resume an old run. Use a new `--output=PATH` to start a fresh experiment after changing code, models or prompts.
 
 Results report per-category Recall@5, mean expected-source coverage in the first five passages, model-judged correctness and correct refusal rate for unanswerable questions. Recall@5 counts any expected URL; coverage exposes partial multi-source retrieval that this hit metric can hide. Both raw answers and citations are retained for inspection. The judge sees the verified expected answer/evidence; its scores still require review, especially translations, concatenated roles and partial answers.
 
 The assignment calls for checking 10 judge decisions and 20 real alias merges against their evidence. `GET /graph/merges` supplies observed merge pairs with both sources. Read the report for the audit results and the limits of that review. Do not report model judgments as independent human verification.
 
-For a live presentation, demonstrate one single fact, one cross-site comparison, one multi-hop question in both modes, a refused question, an edge's evidence, and a changed local fixture. The video is omitted per your updated requirement. Use the source URLs, saved versions and recorded metrics to explain results rather than promising that graph mode always wins.
+For Docker-only evaluation, write under the writable artifacts directory and copy the results out:
+
+```powershell
+docker compose exec -T api node scripts/evaluate-rag.mjs --profile=balanced --mode=both --output=artifacts/eval/results-balanced.json
+docker compose cp api:/app/artifacts/eval/results-balanced.json eval/results-balanced.json
+```
+
+With demo fixtures running and host dependencies installed, check the complete changed-page path:
+
+```powershell
+node scripts/rag-smoke.mjs
+```
+
+This changes the static fixture to revision 1, indexes it, asks a source-filtered question, changes it to revision 2 and checks that the next citation uses the new version. It removes only its synthetic RAG chunks after success, preserving source history. Run it when no other fixture test is active. The checked delivery evidence is in `eval/reindexing.json`.
+
+### Walk through the project in your presentation
+
+Use the restored/prepared database and keep Ollama running. These examples correspond to the recorded evaluation; model output can vary.
+
+1. Open the library and a saved document. Show headings, selector fields, source URL and version history. This is the evidence both retrieval modes depend on.
+2. In **Ask > Hybrid RAG**, ask `What purchase cost does the Wiki snapshot list for Long Sword?`. The saved selector says 350 gold. Open its numbered citation and **Read saved version**.
+3. Ask `Compare the Wiki's Long Sword cost/stat with Data Base's Guardian's Horn cost/health.` in Hybrid RAG. Check both sources: 350 gold/+10 attack damage and 950 gold/+150 health. This demonstrates a question that needs two websites.
+4. Ask `Which roles does Renekton's brother have? Establish the brother first.` in both modes. GraphRAG can follow Renekton to Nasus and then his Fighter/Tank roles. Inspect the returned relationships and their source passages; the baseline may find only Renekton's page.
+5. In **Graph**, search Renekton, choose two hops and click a relationship. Explain that the diagram represents saved claims with evidence, not live game knowledge.
+6. Ask `What is the current real-money USD price of every skin for Morgana?`. The recorded runs return the fixed unknown-answer refusal. The archive does not contain a complete current price list.
+7. Run `node scripts/rag-smoke.mjs` from a host terminal with demo fixtures active. It proves the changed-page-to-new-citation path without editing a real website or counting synthetic pages as source data.
+8. Open the report's comparison tables and explain one failure. In q13 graph mode can focus on historical prices despite receiving the right pages. A valid quote alone does not establish that the answer addresses the right version or question.
+
+The report records the local judge's metrics and your confirmed source audits separately. Use them to explain both improvements and limits. The video is omitted per your updated requirement.
 
 ## Submission files
 
 The handoff contains:
 
 - `docs/user-guide.md`: this complete operating guide.
-- `docs/phase-1-report.pdf` and its editable Markdown source: the submission report.
+- `docs/project-report.pdf` and its editable Markdown source: the submission report.
 - `docs/benchmarks/`: the report's measured chart, raw benchmark/failure results and source-validation evidence.
 - `config/submission-sites.json`: the three selected source profiles and attribution notices.
 - `artifacts/submission/documents.json`: the separately supplied 300-document sample with fields, source notices and retained versions.
-- `artifacts/submission/submission-bundle.zip`: the complete source/report/sample handoff. Generated data and the bundle are gitignored.
+- `eval/`: the 30 checked questions, recorded comparisons, source audits and reindexing evidence.
+- `graph/ontology.md` and `prompts/`: the ontology and worker model instructions.
+- `artifacts/submission/league-archive.dump`: the database with chunks, vectors, graph, source history and model jobs; local user accounts are removed.
+- `artifacts/submission/submission-bundle.zip`: the complete source, report, sample and database handoff. Its manifest identifies the source commit, and `SHA256SUMS` records file hashes. Generated data and the bundle are gitignored.
 
 A fresh checkout has an empty archive. Startup does not import the sample or collect live websites. To reproduce the collection, review current source policies and your crawler contact, register profiles, then start full crawls in the admin dashboard. The validation used page budgets of 115 for Wiki, 115 for the browser source, and 620 with depth 50 for the paginated source. Budgets include index/catalogue pages. Inspect a small run before increasing limits.
 
@@ -701,6 +734,21 @@ docker compose exec -T api node scripts/export.mjs --submission
 docker compose exec -T api node scripts/check-submission.mjs artifacts/submission/documents.json
 docker compose cp api:/app/artifacts/submission/documents.json artifacts/submission/documents.json
 ```
+
+### Restore the supplied Phase 2 database
+
+The custom-format dump includes the archive, vectors, graph and model-job history. Use the pinned PostgreSQL 17.12 vector image in Compose. The supplied dump was exported with a 17.12 client and verified through a fresh restore. An older dump client can emit internal `pg_attver` metadata that an older server rejects; do not solve that by editing system catalogs or deleting data. It excludes local login accounts; API startup seeds accounts from your own private `.env`. Use a separate database for review so your existing archive stays available. These commands assume the Compose PostgreSQL service is running and its default user is `scraper`; substitute your `POSTGRES_USER` if different.
+
+```powershell
+docker compose stop api worker
+docker compose cp artifacts/submission/league-archive.dump postgres:/tmp/league-archive.dump
+docker compose exec -T postgres createdb -U scraper phase2_review
+docker compose exec -T postgres pg_restore -U scraper --no-owner --no-acl --exit-on-error -d phase2_review /tmp/league-archive.dump
+```
+
+Choose an unused database name; `createdb` should fail if it already exists. Set `POSTGRES_DB=phase2_review` in `.env`. For native workspace processes, also change only the database name in `DATABASE_URL` to `phase2_review`, keeping the existing credentials and host port 5433. Docker derives its connection from `POSTGRES_DB`. Run `node scripts/start.mjs --demo -d` to migrate and start the restored project. Keep Ollama running to ask new questions. The restored chunks/graph can be explored immediately.
+
+Redis is a separate queue store. Use a fresh Compose project for a separate review stack, or ensure this stack has no unfinished work before switching databases; do not point two active stacks at each other's queues. Restoring the dump does not require clearing either database or deleting volumes. The original database remains available by restoring the previous `.env` database names.
 
 The checker works offline and validates document schemas, counts, uniqueness, fields and retained history. It does not establish permission, semantic completeness or JavaScript behavior; those are recorded separately in the report. Inspect the sample and use the UI to search `Aatrox`, filter sources, open raw fetch details and compare the Wiki Item article's versions. Source labels in an existing database may differ from fresh profile names.
 

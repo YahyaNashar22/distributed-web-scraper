@@ -849,5 +849,37 @@
         "attempts": 1
       }
     ]
+  },
+  "databaseRestore": {
+    "checkedAt": "2026-12-12T16:11:05.375Z",
+    "format": "PostgreSQL custom dump",
+    "dumpClient": "PostgreSQL 17.12 (cached client)",
+    "restoreServer": "PostgreSQL 17.10",
+    "sanitized": [
+      "Local user accounts and password hashes",
+      "Idempotency keys tied to local users",
+      "Model-job creator references"
+    ],
+    "restoredIntoFreshDatabase": true,
+    "counts": {
+      "users": 0,
+      "pages": 957,
+      "versions": 1051,
+      "chunks": 4416,
+      "vectors": 2798,
+      "nodes": 290,
+      "edges": 468,
+      "evidence": 1521
+    },
+    "bytes": 69155895,
+    "sha256": "0835c17b80d051aa6b0341e56289dc8f61eb1b35273552e87afc2e5f219880ef"
+  },
+  "deliveryCommit": "d9a955b1c674da3a47867ed0d5a3abcd8eb8673e",
+  "databaseImage": "pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061",
+  "databaseImageCI": "https://github.com/YahyaNashar22/distributed-web-scraper/actions/runs/48988365170",
+  "localDatabase": {
+    "server": "PostgreSQL 17.10",
+    "dumpClient": "PostgreSQL 17.12, cached Alpine client",
+    "imageUpgrade": "Pinned 17.12 image validated in CI; local pull interrupted by registry EOF/network timeout. Existing server remains running."
   }
 }

@@ -1,11 +1,11 @@
 # League Archive - Distributed Web Scraper
 
-A TypeScript crawler for League of Legends reference material, with distributed workers, structured extraction, version history and searchable results.
+A TypeScript crawler for League of Legends reference material, with distributed workers, version history, cited answers and an explorable knowledge graph.
 
 **Phase 2 track: Track 1 — GraphRAG**, including a standard hybrid/vector RAG baseline. Both use the existing archive; the graph adds evidence-backed relationship traversal. The [ontology](graph/ontology.md) defines the allowed entities, relationships and identity rules.
 
 - [Complete usage and operations guide](docs/user-guide.md): setup, frontend, crawls, results, logs, API, exports, troubleshooting and development.
-- [Submission report](docs/phase-1-report.pdf) ([editable source](docs/phase-1-report.md)): architecture, source compliance, validation and measured results.
+- [Submission report](docs/project-report.pdf) ([editable source](docs/project-report.md)): architecture, source compliance, validation and measured results.
 
 ## Quick start
 
@@ -25,6 +25,12 @@ docker compose exec -T api node scripts/smoke.mjs
 ```
 
 For normal startup without the fixture server, use `node scripts/start.mjs -d`. Neither mode automatically registers or crawls live sources. The three selected real-source profiles are in [config/submission-sites.json](config/submission-sites.json); follow the guide before collecting them.
+
+## Ask the archive
+
+Keep Ollama running with `qwen3.5:4b` and `qwen3-embedding:0.6b` installed. After collecting pages or restoring the supplied database, open **Ask** to index saved pages and compare **Hybrid RAG** with **GraphRAG**. Open **Graph** to inspect relationships and their evidence. Model work runs through the worker queue.
+
+The [guide](docs/user-guide.md#ask-questions-with-rag-and-graphrag) explains model setup, indexing, citations, evaluation and a presentation walkthrough. A fresh checkout contains no collected data; the submission bundle supplies the sample and database dump.
 
 ## Operate
 
