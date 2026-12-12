@@ -21,7 +21,10 @@ const siteFilter = { name: "siteId", in: "query", schema: uuid };
 
 export const openapi = {
   openapi: "3.0.3",
-  info: { title: "League of Legends distributed scraper", version: "1.0.0" },
+  info: {
+    title: "League Archive: crawling, RAG and GraphRAG",
+    version: "2.0.0",
+  },
   security: [{ bearerAuth: [] }, { cookieAuth: [] }],
   components: {
     securitySchemes: {
@@ -30,6 +33,134 @@ export const openapi = {
     },
   },
   paths: {
+    "/ask": {
+      post: {
+        summary: "Queue a cited answer; model work runs on workers",
+        requestBody: body({
+          type: "object",
+          required: ["question"],
+          properties: {
+            question: { type: "string", minLength: 2, maxLength: 600 },
+            mode: { type: "string", enum: ["rag", "graph"], default: "rag" },
+            profile: {
+              type: "string",
+              enum: ["compact", "balanced"],
+              default: "balanced",
+            },
+            siteId: uuid,
+          },
+        }),
+        responses: {
+          ...response,
+          "202": {
+            description:
+              "Queued job with statusUrl; poll until completed or failed",
+          },
+        },
+      },
+    },
+    "/search/hybrid": {
+      get: {
+        summary: "Queue hybrid keyword/vector retrieval",
+        parameters: [
+          {
+            name: "q",
+            in: "query",
+            required: true,
+            schema: { type: "string", maxLength: 600 },
+          },
+          siteFilter,
+          {
+            name: "profile",
+            in: "query",
+            schema: { type: "string", enum: ["compact", "balanced"] },
+          },
+        ],
+        responses: {
+          ...response,
+          "202": { description: "Queued retrieval job; poll its statusUrl" },
+        },
+      },
+    },
+    "/rag/jobs/{id}": {
+      get: {
+        summary: "Own job status/result; admins can inspect all jobs",
+        parameters: pathId,
+        responses: response,
+      },
+    },
+    "/rag/jobs/{id}/retry": {
+      post: {
+        summary: "Admin: retry a failed AI job through the outbox",
+        parameters: pathId,
+        responses: {
+          ...response,
+          "202": { description: "Retry queued" },
+          "409": { description: "Job is not failed" },
+        },
+      },
+    },
+    "/rag/status": {
+      get: {
+        summary: "Admin: indexing, graph, model tokens, cost and failed jobs",
+        responses: response,
+      },
+    },
+    "/rag/index": {
+      post: {
+        summary: "Admin: queue saved pages for indexing",
+        requestBody: body({
+          type: "object",
+          properties: {
+            siteId: uuid,
+            pageIds: { type: "array", maxItems: 2000, items: uuid },
+            limit: { type: "integer", minimum: 1, maximum: 2000, default: 50 },
+            profile: {
+              type: "string",
+              enum: ["compact", "balanced"],
+              default: "balanced",
+            },
+            graph: { type: "boolean", default: true },
+          },
+        }),
+        responses: {
+          ...response,
+          "202": { description: "Number of page-index jobs scheduled" },
+        },
+      },
+    },
+    "/graph/nodes": {
+      get: {
+        summary: "Search current, supported graph entities",
+        parameters: [
+          { name: "q", in: "query", schema: { type: "string" } },
+          siteFilter,
+        ],
+        responses: response,
+      },
+    },
+    "/graph/nodes/{id}/neighbors": {
+      get: {
+        summary:
+          "Evidence-backed neighborhood with bounded recursive traversal",
+        parameters: [
+          ...pathId,
+          {
+            name: "depth",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 3, default: 2 },
+          },
+          siteFilter,
+        ],
+        responses: response,
+      },
+    },
+    "/graph/merges": {
+      get: {
+        summary: "Admin: observed alias merges with source evidence for review",
+        responses: response,
+      },
+    },
     "/health": {
       get: {
         summary: "Dependency health, queue counts and active workers",

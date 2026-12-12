@@ -82,6 +82,8 @@
       </section>
       <div id="workspace" hidden>
         <nav class="main-nav" aria-label="Main navigation">
+          <a href="#ask">Ask</a>
+          <a href="#graph">Graph</a>
           <a href="#dashboard"><span aria-hidden="true">▦</span>Dashboard</a>
           <a href="#search"><span aria-hidden="true">▤</span>Search library</a>
           <a href="#sources"><span aria-hidden="true">◈</span>Sources</a>
@@ -500,6 +502,123 @@
             <a href="/docs/" target="_blank" rel="noopener">Swagger reference</a
             >.
           </p>
+        </section>
+        <section id="ask-view" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ANSWERS FROM YOUR ARCHIVE</p>
+              <h1>Ask the archive.</h1>
+              <p class="lead">Read the answer. Check the evidence.</p>
+            </div>
+            <span class="badge">LOCAL MODELS</span>
+          </div>
+          <form id="ask-form" class="panel">
+            <label for="question">Your question</label
+            ><textarea
+              id="question"
+              name="question"
+              rows="3"
+              maxlength="600"
+              required
+              placeholder="Where is Renekton's brother from?"
+            ></textarea>
+            <div class="form-row">
+              <fieldset class="mode-switch">
+                <legend>Retrieval</legend>
+                <label
+                  ><input type="radio" name="mode" value="rag" checked />Hybrid
+                  RAG</label
+                ><label
+                  ><input
+                    type="radio"
+                    name="mode"
+                    value="graph"
+                  />GraphRAG</label
+                >
+              </fieldset>
+              <label class="grow"
+                >Source<select name="siteId">
+                  <option value="">All indexed sources</option>
+                </select></label
+              >
+              <label
+                >Chunks<select name="profile">
+                  <option value="balanced">Balanced</option>
+                  <option value="compact">Compact</option>
+                </select></label
+              >
+              <button type="submit">Ask</button>
+            </div>
+            <p id="retrieval-hint" class="muted">
+              Hybrid RAG combines exact keywords with meaning. GraphRAG also
+              follows relationships across pages.
+            </p>
+          </form>
+          <div id="answer-status" role="status" aria-live="polite"></div>
+          <div id="answer-result"></div>
+          <details class="panel" data-admin hidden>
+            <summary>Indexing and model usage</summary>
+            <p>
+              Index saved pages before asking. Start with a small batch, check
+              the output, then increase the limit. Changed indexed pages update
+              automatically.
+            </p>
+            <form id="index-form" class="form-row">
+              <label class="grow"
+                >Source<select name="siteId">
+                  <option value="">All enabled sources</option>
+                </select></label
+              ><label
+                >Page limit<input
+                  name="limit"
+                  type="number"
+                  min="1"
+                  max="2000"
+                  value="50"
+                  required /></label
+              ><label
+                >Chunks<select name="profile">
+                  <option value="balanced">Balanced</option>
+                  <option value="compact">Compact</option>
+                </select></label
+              ><label class="check-label"
+                ><input name="graph" type="checkbox" checked />Extract
+                graph</label
+              ><button type="submit">Index pages</button>
+            </form>
+            <div id="rag-status"></div>
+          </details>
+        </section>
+        <section id="graph-view" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">FOLLOW THE EVIDENCE</p>
+              <h1>Knowledge graph.</h1>
+              <p class="lead">Explore connections. Every edge has a source.</p>
+            </div>
+          </div>
+          <form id="graph-form" class="panel form-row">
+            <label class="grow"
+              >Entity name<input
+                name="q"
+                type="search"
+                maxlength="120"
+                placeholder="Renekton, Shurima, Health…"
+                required /></label
+            ><label
+              >Source<select name="siteId">
+                <option value="">All indexed sources</option>
+              </select></label
+            ><label
+              >Hops<select name="depth">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+              </select></label
+            ><button type="submit">Find entities</button>
+          </form>
+          <div id="graph-matches" class="entity-matches"></div>
+          <div id="graph-result"></div>
         </section>
         <footer class="workspace-footer">
           <span>LEAGUE ARCHIVE</span

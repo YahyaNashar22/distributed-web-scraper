@@ -15,6 +15,130 @@
   --line: 2px solid var(--ink);
   --shadow: 5px 5px 0 var(--ink);
 }
+.mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border: var(--line);
+  padding: 0.5rem 1rem;
+}
+.mode-switch legend {
+  font-weight: 700;
+}
+.mode-switch label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mode-switch input {
+  width: auto;
+}
+#question {
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+  border: var(--line);
+  padding: 0.85rem;
+  resize: vertical;
+}
+.answer-card {
+  border-top: 8px solid var(--violet);
+}
+.answer-refused {
+  border-top-color: var(--peach);
+}
+#answer-status:not(:empty) {
+  border: var(--line);
+  background: var(--lime);
+  padding: 0.8rem 1rem;
+  font-weight: 700;
+}
+.citation-list {
+  padding-left: 1.5rem;
+}
+.citation-list li {
+  margin: 1.5rem 0;
+}
+.citation-list small,
+.passage small {
+  display: block;
+  color: var(--muted);
+}
+blockquote {
+  border-left: 4px solid var(--violet);
+  margin: 0.6rem 0;
+  padding: 0.5rem 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.passage {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid #bbb;
+}
+.knowledge-graph {
+  width: 100%;
+  max-height: 600px;
+  background: #f7f5ff;
+  border: var(--line);
+}
+.knowledge-graph line {
+  stroke: #817790;
+  stroke-width: 3;
+  cursor: pointer;
+}
+.knowledge-graph line:hover,
+.knowledge-graph line:focus {
+  stroke: #4c21b2;
+  stroke-width: 7;
+  outline: none;
+}
+.knowledge-graph circle {
+  fill: var(--lime);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.knowledge-graph circle[data-type="Champion"] {
+  fill: var(--violet);
+}
+.knowledge-graph circle[data-type="Region"] {
+  fill: var(--peach);
+}
+.knowledge-graph text {
+  font:
+    700 16px Arial,
+    sans-serif;
+  paint-order: stroke;
+  stroke: #f7f5ff;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.entity-matches,
+.relationship-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 1rem 0;
+}
+.relationship-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.relationship-list button {
+  text-align: left;
+  font-size: 0.9rem;
+  background: #fff;
+}
+.graph-evidence {
+  padding: 1rem;
+  background: #f3efff;
+  border: var(--line);
+  overflow-wrap: anywhere;
+}
+.failure-row {
+  padding: 1rem 0;
+  border-bottom: var(--line);
+  overflow-wrap: anywhere;
+}
 * {
   box-sizing: border-box;
 }

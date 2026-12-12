@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createHash } from "node:crypto";
 import { chunkDocument, CHUNK_SETTINGS } from "./chunkDocument.js";
 import { extractionJsonSchema, validateExtraction } from "./ontology.js";
 import { groundAnswer } from "./retrieval.js";
@@ -112,7 +113,14 @@ export class ProcessAiJob {
     if (payload.kind === "extract") {
       const chunk = await this._index.chunk(payload.chunkId);
       if (!chunk) return { skipped: "Superseded chunk" };
-      const model = `${identity.generation}:ontology-v1:extract-v1`;
+      const promptHash = createHash("sha256")
+        .update(
+          this._prompts.extract +
+            JSON.stringify(extractionJsonSchema) +
+            "selector-v1",
+        )
+        .digest("hex");
+      const model = `${identity.generation}:${promptHash}`;
       await this._jobs.withLock(
         `extract:${model}:${chunk.contentHash}`,
         async () => {

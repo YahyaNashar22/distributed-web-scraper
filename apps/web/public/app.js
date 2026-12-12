@@ -1,3 +1,4 @@
+import { createRagUI } from "./rag.js";
 const $ = (selector) => document.querySelector(selector);
 let user;
 let sites = [];
@@ -187,6 +188,7 @@ async function loadSites() {
   $("#getting-started").hidden = hasSource;
   $("#source-count").textContent =
     `${sites.length} ${sites.length === 1 ? "source" : "sources"}`;
+  ragUI.setSources(sites);
   updateCrawlHint();
   $("#source-list").replaceChildren(
     ...sites.map((site) => {
@@ -556,7 +558,14 @@ async function route() {
   if (!user) return;
   notice();
   const [view, id] = location.hash.slice(1).split("/");
-  const selected = ["search", "sources", "document", "help"].includes(view)
+  const selected = [
+    "search",
+    "sources",
+    "document",
+    "help",
+    "ask",
+    "graph",
+  ].includes(view)
     ? view
     : "dashboard";
   document.querySelectorAll("#workspace > section").forEach((section) => {
@@ -566,8 +575,9 @@ async function route() {
     if (a.hash === `#${selected}`) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  document.title = `${{ dashboard: "Crawl dashboard", search: "Search library", sources: "Sources", document: "Document", help: "How to use" }[selected]} · League Archive`;
-  if (selected === "dashboard") await dashboard();
+  document.title = `${{ dashboard: "Crawl dashboard", search: "Search library", sources: "Sources", document: "Document", help: "How to use", ask: "Ask the archive", graph: "Knowledge graph" }[selected]} · League Archive`;
+  if (selected === "ask") await ragUI.load();
+  else if (selected === "dashboard") await dashboard();
   else if (selected === "search") await search();
   else if (selected === "sources") await loadSites();
   else if (selected === "document" && id)
@@ -693,6 +703,14 @@ setInterval(async () => {
     refreshing = false;
   }
 }, 5000);
+const ragUI = createRagUI({
+  api,
+  el,
+  link,
+  table,
+  notice,
+  getUser: () => user,
+});
 try {
   await showWorkspace(await api("/auth/me"));
 } catch {
