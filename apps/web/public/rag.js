@@ -130,7 +130,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     const edges = graph.edges
       .filter((edge) => ids.has(edge.source) && ids.has(edge.target))
       .slice(0, 30);
-    const names = new Map(nodes.map((node) => [node.id, node.name]));
+    const names = new Map(graph.nodes.map((node) => [node.id, node.name]));
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 900 600");
