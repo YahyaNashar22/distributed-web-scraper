@@ -1,0 +1,853 @@
+{
+  "checkedAt": "2026-12-12T14:05:38.635Z",
+  "codeCommit": "ccf11227ca76adf674aa695f985692bc00fd089a",
+  "ci": "https://github.com/YahyaNashar22/distributed-web-scraper/actions/runs/48977773678",
+  "tests": {
+    "files": 19,
+    "passed": 88,
+    "postgresAndRedisIntegration": true
+  },
+  "browser": {
+    "checkedAt": "2026-12-12T10:05:26.794Z",
+    "browser": "Microsoft Edge through Playwright",
+    "checks": [
+      "Cited answer opens original URL and saved version",
+      "admin graph evidence, admin controls and widths 1440/390/320",
+      "viewer graph evidence, admin controls and widths 1440/390/320"
+    ],
+    "errors": []
+  },
+  "finalHelpViewAt320px": true,
+  "viewerAdminEndpointsDenied": true,
+  "questionSourceChecks": [
+    {
+      "id": "q01",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q02",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Ruby_Crystal",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q03",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/B._F._Sword",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q04",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q05",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://league-of-data-base.com/en/items/443062-sanguine-gift",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q06",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q07",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q08",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q09",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/MasterYi",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q10",
+      "category": "single-fact",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q11",
+      "category": "multi-source",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Item",
+          "version": 3,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q12",
+      "category": "multi-source",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Health_Potion",
+          "version": 2,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q13",
+      "category": "multi-source",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q14",
+      "category": "multi-source",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Ruby_Crystal",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q15",
+      "category": "multi-source",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Champions",
+          "version": 2,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q16",
+      "category": "multi-source",
+      "checkedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Oracle_Lens",
+          "version": 2,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/3364-oracle-lens",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q17",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q18",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q19",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Kayle",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q20",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Kayle",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q21",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/MonkeyKing",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/MasterYi",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q22",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/MonkeyKing",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/MasterYi",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q23",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Darius",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q24",
+      "category": "multi-hop",
+      "checkedEvidence": [
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/443062-sanguine-gift",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q25",
+      "category": "listing",
+      "checkedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Darius",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Nasus",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q26",
+      "category": "listing",
+      "checkedEvidence": [
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+          "version": 1,
+          "quoteFound": true
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/443062-sanguine-gift",
+          "version": 1,
+          "quoteFound": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "id": "q27",
+      "category": "unanswerable",
+      "checkedEvidence": [],
+      "passed": true
+    },
+    {
+      "id": "q28",
+      "category": "unanswerable",
+      "checkedEvidence": [],
+      "passed": true
+    },
+    {
+      "id": "q29",
+      "category": "unanswerable",
+      "checkedEvidence": [],
+      "passed": true
+    },
+    {
+      "id": "q30",
+      "category": "unanswerable",
+      "checkedEvidence": [],
+      "passed": true
+    }
+  ],
+  "rag": {
+    "jobs": [
+      {
+        "kind": "ask",
+        "status": "completed",
+        "count": 248
+      },
+      {
+        "kind": "embed",
+        "status": "completed",
+        "count": 7017
+      },
+      {
+        "kind": "extract",
+        "status": "completed",
+        "count": 4047
+      },
+      {
+        "kind": "extract",
+        "status": "failed",
+        "count": 234
+      },
+      {
+        "kind": "grade",
+        "status": "completed",
+        "count": 235
+      },
+      {
+        "kind": "index",
+        "status": "completed",
+        "count": 1109
+      }
+    ],
+    "indexes": [
+      {
+        "profile": "balanced",
+        "chunks": 1986,
+        "pages": 300,
+        "embedded": 1986,
+        "extracted": 1870
+      },
+      {
+        "profile": "compact",
+        "chunks": 2430,
+        "pages": 300,
+        "embedded": 2430,
+        "extracted": 0
+      }
+    ],
+    "graph": {
+      "nodes": 290,
+      "edges": 468,
+      "evidence": 1521
+    },
+    "usage": [
+      {
+        "operation": "answer",
+        "model": "qwen3.5:4b@d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "calls": 245,
+        "inputTokens": "670437",
+        "outputTokens": "66951",
+        "durationMs": "1786001",
+        "costUsd": "0"
+      },
+      {
+        "operation": "embed",
+        "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "calls": 2798,
+        "inputTokens": "528666",
+        "outputTokens": "0",
+        "durationMs": "348563",
+        "costUsd": "0"
+      },
+      {
+        "operation": "extract",
+        "model": "qwen3.5:4b@d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "calls": 1329,
+        "inputTokens": "878569",
+        "outputTokens": "172263",
+        "durationMs": "7242551",
+        "costUsd": "0"
+      },
+      {
+        "operation": "judge",
+        "model": "qwen3.5:4b@d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "calls": 235,
+        "inputTokens": "95521",
+        "outputTokens": "8919",
+        "durationMs": "567467",
+        "costUsd": "0"
+      },
+      {
+        "operation": "query-embed",
+        "model": "qwen3-embedding:0.6b@ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+        "calls": 248,
+        "inputTokens": "10621",
+        "outputTokens": "0",
+        "durationMs": "18384",
+        "costUsd": "0"
+      },
+      {
+        "operation": "rewrite",
+        "model": "qwen3.5:4b@d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+        "calls": 248,
+        "inputTokens": "134589",
+        "outputTokens": "15998",
+        "durationMs": "485321",
+        "costUsd": "0"
+      }
+    ],
+    "failures": [
+      {
+        "id": "254f5896-c80d-4474-9791-fc283d577f41",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "34156b5c-b856-432f-b939-ed8480315af1"
+        },
+        "error": "Unsupported node mention: Mago",
+        "attempts": 1
+      },
+      {
+        "id": "b92de589-9b24-4823-9984-21c3663344f3",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "f507aab0-4b15-48dc-bf1f-1a23a24ed047"
+        },
+        "error": "Unsupported edge property: es el cuerpo ahora del recipiente de una flama viva",
+        "attempts": 1
+      },
+      {
+        "id": "f8808dd9-27a1-43b3-ac1b-315e0258a4ad",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "87f43bf6-aff1-44d4-89f5-587134595439"
+        },
+        "error": "Invalid endpoints for GRANTS_STAT",
+        "attempts": 1
+      },
+      {
+        "id": "e6ee1da5-7c5c-476b-a31a-d0c5cc8c15f7",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "3a25b40f-f75c-4e72-8796-f4651c52d1bc"
+        },
+        "error": "Unsupported node mention: Nexus",
+        "attempts": 1
+      },
+      {
+        "id": "730dc038-4919-4dd5-9a52-58b4728ab6de",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "1732e8d2-42e9-4206-8f35-79b57f020625"
+        },
+        "error": "Unsupported node mention: Juno",
+        "attempts": 1
+      },
+      {
+        "id": "67d18d49-d920-4f81-ab8c-24817d8e9c7d",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "b091cbf2-db09-444b-a292-3f50cacdbb2e"
+        },
+        "error": "Unsupported node mention: Value",
+        "attempts": 1
+      },
+      {
+        "id": "79f58622-0285-4a62-a1f5-3ca0584c7884",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "c5e4ce53-023d-4124-9670-5bd2008b7411"
+        },
+        "error": "Invalid endpoints for BUILDS_FROM",
+        "attempts": 1
+      },
+      {
+        "id": "9cc7666b-a775-4a40-8284-58f010e7b660",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "704db886-51b0-424f-90cd-2739c45a7963"
+        },
+        "error": "Unsupported RELATED_TO span",
+        "attempts": 1
+      },
+      {
+        "id": "ea11c62d-6248-45ae-8ce7-aa628acd85a3",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "2c931b84-975f-49d3-bea4-694430d47dbf"
+        },
+        "error": "Invalid endpoints for HAS_ABILITY",
+        "attempts": 1
+      },
+      {
+        "id": "bdeade57-871a-4129-a5b3-adec99c5aa0b",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "cd4602d6-7f3f-4579-b043-913561a92ff8"
+        },
+        "error": "Unsupported node mention: Mana Regen",
+        "attempts": 1
+      },
+      {
+        "id": "b5068c63-0aa6-4d39-8293-f6d972bdc9e4",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "5278b217-d627-4135-8ba5-eda13479a151"
+        },
+        "error": "Unsupported node mention: Health Regen",
+        "attempts": 1
+      },
+      {
+        "id": "8856dae9-90fe-4777-9153-c49b2ee932d1",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "e0966d85-0f54-49f1-b1f0-74f392df1877"
+        },
+        "error": "Unsupported BUILDS_FROM span",
+        "attempts": 1
+      },
+      {
+        "id": "cbb3d96b-8e0a-4c6b-b379-8c9baf34f0bd",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "78a563be-69d2-4dd4-a0ec-31e9b14fca92"
+        },
+        "error": "Invalid endpoints for HAS_ROLE",
+        "attempts": 1
+      },
+      {
+        "id": "c66fa811-17ae-4360-b07c-ede0ab1b746a",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "fe36ab2c-2350-487c-839b-2130e9159dd5"
+        },
+        "error": "Unsupported node mention: Health",
+        "attempts": 1
+      },
+      {
+        "id": "9f367401-cb83-4aee-b5ac-461a6c318ec9",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "d9b03b57-e601-4f78-ab5b-0fa9d1251868"
+        },
+        "error": "Unsupported node mention: Noxus",
+        "attempts": 1
+      },
+      {
+        "id": "c4982633-264b-4f9f-8767-9ddab3c031de",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "89aad777-b589-4c34-a6dc-ba1c6b1c81f5"
+        },
+        "error": "Invalid endpoints for FROM_REGION",
+        "attempts": 1
+      },
+      {
+        "id": "ae50fbf7-52e3-419f-a832-d3141bb551a6",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "adef5295-8b06-473e-8098-ecc40a8aa42e"
+        },
+        "error": "Unsupported edge property: 1",
+        "attempts": 1
+      },
+      {
+        "id": "adbe15d9-f5af-42db-9891-6a7a8fd43a0d",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "4332b7ba-f207-4fa4-8837-9decc0174b49"
+        },
+        "error": "Invalid endpoints for FROM_REGION",
+        "attempts": 1
+      },
+      {
+        "id": "3259223b-74a2-4093-82a5-f65d041a872d",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "da308f70-60d7-4f52-8e91-fef070ce2325"
+        },
+        "error": "Unsupported node mention: Asesino",
+        "attempts": 1
+      },
+      {
+        "id": "f4c625c7-6760-49fe-95bd-59feab1adadb",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "89917b8a-9d4e-4a1d-b0f1-b4563c51770e"
+        },
+        "error": "Invalid properties for HAS_ROLE",
+        "attempts": 1
+      },
+      {
+        "id": "c0311661-12e9-4631-bb5e-b4aecb8518dd",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "540b0c23-136c-4b40-933f-01d74441931d"
+        },
+        "error": "Invalid endpoints for BUILDS_FROM",
+        "attempts": 1
+      },
+      {
+        "id": "d97108c2-d34b-42db-ae32-0428f99a0b0d",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "329146e8-9c17-4722-bd55-bfdf72a4f9c2"
+        },
+        "error": "Invalid endpoints for HAS_ABILITY",
+        "attempts": 1
+      },
+      {
+        "id": "fb272a78-f3b2-418c-8e0b-7b5efadba899",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "db9aa84e-67c9-42bc-8330-61ee38fe26dd"
+        },
+        "error": "Invalid endpoints for HAS_ABILITY",
+        "attempts": 1
+      },
+      {
+        "id": "34977376-444c-4254-a8d4-ef31a0a30a84",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "236420bc-e319-4c3b-bd6c-5bf3c67b5c99"
+        },
+        "error": "Invalid endpoints for HAS_EFFECT",
+        "attempts": 1
+      },
+      {
+        "id": "ed5d21dc-60dd-470c-a47d-1f44e57f33ab",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "3fddf7db-4665-4ed4-9acf-c9f2f985eca9"
+        },
+        "error": "Unsupported node mention: Mana",
+        "attempts": 1
+      },
+      {
+        "id": "7f1812b0-37b1-4f6f-aaca-1c5675713ea0",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "d88612d7-4e15-4b16-8f0f-55f56d2bf64e"
+        },
+        "error": "Unsupported edge property: 1500",
+        "attempts": 1
+      },
+      {
+        "id": "1526d4f6-9470-4e60-bf39-9d9e6ff52b5d",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "c4b4fb05-c846-4a3d-be5b-e48f8531e77a"
+        },
+        "error": "Unsupported node mention: Value",
+        "attempts": 1
+      },
+      {
+        "id": "dc6ead54-22c4-45ea-a599-d5c4217ec4de",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "bc9eebea-895f-42db-b438-4c8a2f2213e1"
+        },
+        "error": "Invalid endpoints for HAS_ABILITY",
+        "attempts": 1
+      },
+      {
+        "id": "d0a19636-1753-4e95-b26b-4c42b586a468",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "12055174-18e1-4add-8611-3514d519b0de"
+        },
+        "error": "Invalid endpoints for FROM_REGION",
+        "attempts": 1
+      },
+      {
+        "id": "d6070e5f-e66a-48a4-b1d2-0d3dbd4b3d04",
+        "payload": {
+          "kind": "extract",
+          "chunkId": "72b7f5a5-65ca-4427-a28b-2dc32b8f2f27"
+        },
+        "error": "Invalid endpoints for GRANTS_STAT",
+        "attempts": 1
+      }
+    ]
+  }
+}

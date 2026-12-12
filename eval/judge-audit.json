@@ -1,0 +1,538 @@
+{
+  "reviewedAt": "2026-12-12T10:07:20.051029+00:00",
+  "reviewer": "Codex, AI-assisted source review",
+  "selection": "Ten balanced-RAG answers, deliberately including a translation/selector concatenation and a judge false positive; not a random sample.",
+  "criterion": "All requested facts must be correct and present; record material extra mistakes. Verbosity alone is not a failure.",
+  "humanReview": "Confirmed by project owner in this session",
+  "agreement": 0.8,
+  "agreements": 8,
+  "count": 10,
+  "items": [
+    {
+      "id": "q01",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "What purchase cost does the Wiki snapshot list for Long Sword?",
+      "expectedAnswer": "350 gold",
+      "answer": "The Wiki snapshot lists the purchase cost for Long Sword as 350 gold. [1]",
+      "judge": {
+        "reason": "The answer correctly states the purchase cost of 350 gold as listed in the provided evidence.",
+        "correct": true
+      },
+      "reviewCorrect": true,
+      "agrees": true,
+      "reason": "350 gold matches the Wiki cost selector.",
+      "expectedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+          "documentId": "d33c42fb-b7b9-40a0-bdf8-64b240b54136",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"350\",\"name\":\"Long Sword\",\"stats\":\"+10 attack damage\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+          "title": "Long Sword | League of Legends Wiki",
+          "number": 1,
+          "pageId": "d33c42fb-b7b9-40a0-bdf8-64b240b54136",
+          "chunkId": "c4b77888-ea10-42a7-b027-0a5d36be62db",
+          "snippet": "Sword | League of Legends Wiki Selector fields: {\"cost\":\"350\",\"name\":\"Long Sword\",\"stats\":\"+10 attack damage\",\"license\":\"Content on this site",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q03",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "What purchase cost does the Wiki snapshot list for B. F. Sword?",
+      "expectedAnswer": "1300 gold",
+      "answer": "The Wiki snapshot lists the purchase cost for B. F. Sword as 1300 gold. [1]",
+      "judge": {
+        "reason": "The answer correctly states the purchase cost of 1300 gold as found in the Wiki snapshot evidence.",
+        "correct": true
+      },
+      "reviewCorrect": true,
+      "agrees": true,
+      "reason": "1300 gold matches the purchase-cost selector; the body also contains calculated gold values, which are not purchase cost.",
+      "expectedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/B._F._Sword",
+          "documentId": "8c49b9c1-e6b8-482f-9815-8f6582e9e6bd",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"1300\",\"name\":\"B. F. Sword\",\"stats\":\"+40 attack damage\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/B._F._Sword",
+          "title": "B. F. Sword | League of Legends Wiki",
+          "number": 1,
+          "pageId": "8c49b9c1-e6b8-482f-9815-8f6582e9e6bd",
+          "chunkId": "13ffa29e-2360-4462-82cb-22bc0825823d",
+          "snippet": "Sword | League of Legends Wiki Selector fields: {\"cost\":\"1300\",\"name\":\"B. F. Sword\",\"stats\":\"+40 attack damage\",\"license\":\"Content on this sit",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q04",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "How much health does the Data Base snapshot list for Anathema's Chains?",
+      "expectedAnswer": "650 health.",
+      "answer": "Anathema's Chains provides +650 health. [1]",
+      "judge": {
+        "reason": "The answer correctly states that Anathema's Chains provides +650 health, matching the evidence.",
+        "correct": true
+      },
+      "reviewCorrect": true,
+      "agrees": true,
+      "reason": "The Data Base Health row states +650.",
+      "expectedEvidence": [
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "title": "Anathema's Chains",
+          "number": 1,
+          "pageId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "chunkId": "1ddef5cd-68ed-4d7b-9acc-21647765a135",
+          "snippet": "Term: Health | Value: +650",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q05",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "What ability power does the Data Base snapshot list for Sanguine Gift?",
+      "expectedAnswer": "80 ability power.",
+      "answer": "The Data Base snapshot lists Sanguine Gift as providing 20 ability haste. [1]",
+      "judge": {
+        "reason": "The answer incorrectly states that Sanguine Gift provides 20 ability haste instead of the correct 80 ability power found in the evidence.",
+        "correct": false
+      },
+      "reviewCorrect": false,
+      "agrees": true,
+      "reason": "The response substitutes 20 ability haste from a Wiki reference for the requested Data Base value of 80 ability power.",
+      "expectedEvidence": [
+        {
+          "url": "https://league-of-data-base.com/en/items/443062-sanguine-gift",
+          "documentId": "7c126584-c013-4c9a-b618-a16f1b3a66b9",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"2750\",\"name\":\"Sanguine Gift\",\"goldLedger\":\"Total cost2750Purchase cost2750Sell value1100\",\"statistics\":\"Ability power +80\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Item_haste",
+          "title": "Haste | League of Legends Wiki",
+          "number": 1,
+          "pageId": "11afb9ed-674c-4b3f-965c-701789d64edf",
+          "chunkId": "5eb55069-d95f-4f1a-8f8b-618f91f99247",
+          "snippet": "Item: Sanguine Gift Sanguine Gift | Cost: 0 | Amount: 20 | Availability: Arena",
+          "version": 2
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q07",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "Which roles does the Spanish encyclopedia list for Renekton?",
+      "expectedAnswer": "Fighter and Tank (Peleador and Tanque).",
+      "answer": "The Spanish encyclopedia lists Renekton's roles as Peleador and Tanque. [1]",
+      "judge": {
+        "reason": "The answer correctly identifies the roles listed in the evidence as Peleador and Tanque.",
+        "correct": true
+      },
+      "reviewCorrect": true,
+      "agrees": true,
+      "reason": "Peleador and Tanque are the two stored Renekton roles.",
+      "expectedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+          "documentId": "8f0db50d-1b49-42d6-a0ad-8c5b8090bcd2",
+          "version": 1,
+          "quote": "Selector fields: {\"name\":\"Renekton\",\"role\":\"PeleadorTanque\",\"subtitle\":\"el Carnicero de las Arenas\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Renekton",
+          "title": "Renekton",
+          "number": 1,
+          "pageId": "8f0db50d-1b49-42d6-a0ad-8c5b8090bcd2",
+          "chunkId": "9c4eb837-2958-4739-8ac8-0783fca6aa0e",
+          "snippet": "Separate selector roles: Peleador; Tanque",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q08",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "Which roles does the Spanish encyclopedia list for Morgana?",
+      "expectedAnswer": "Support and Mage (Soporte and Mago).",
+      "answer": "The Spanish encyclopedia lists Morgana's roles as Soporte and Mago. [1]",
+      "judge": {
+        "reason": "The answer incorrectly lists 'Soporte' and 'Mago' as separate roles instead of the combined role 'SoporteMago' found in the evidence.",
+        "correct": false
+      },
+      "reviewCorrect": true,
+      "agrees": false,
+      "reason": "Soporte and Mago are the separate Support/Mage roles. The judge incorrectly insists that the old concatenated selector text is one role.",
+      "expectedEvidence": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+          "documentId": "216c8bf5-81ac-411f-b4be-7a364a1561c3",
+          "version": 1,
+          "quote": "Selector fields: {\"name\":\"Morgana\",\"role\":\"SoporteMago\",\"subtitle\":\"la CaÃ­da\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://lol-encyclopedia.vercel.app/champions/Morgana",
+          "title": "Morgana",
+          "number": 1,
+          "pageId": "216c8bf5-81ac-411f-b4be-7a364a1561c3",
+          "chunkId": "48c9c852-66e4-41f2-9a58-f174c3bc2e56",
+          "snippet": "Separate selector roles: Soporte; Mago",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q11",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "What is an item according to the Wiki, and how much health does Data Base list for Anathema's Chains?",
+      "expectedAnswer": "An item is a modular enhancement granting bonuses/capabilities; Anathema's Chains grants 650 health.",
+      "answer": "An item is a modular enhancement that grants bonuses and capabilities beyond what champions have access to by default. [1]\n\nMost items can be purchased from the shop in exchange for gold while near the spawn, while a small number of them may be distributed to players from various effects. [2]\n\nIn League of Legends, acquiring an item is the same as equipping it and its stats and effects are gained passively. [3]\n\nA number of items may additionally feature unique active item abilities that can be used via the respective slot's hotkey and are highlighted by a gold trim on the HUD. [4]\n\nItems of this type grant one unique stat type and are components of Epic items and Legendary items. [5]\n\nAnathema's Chains grants +650 health. [6]\n\nAnathema's Chains has a purchase cost of 2500 gold. [7]\n\nAnathema's Chains is unchanged since patch 15.5.1. [8]",
+      "judge": {
+        "reason": "The answer accurately defines an item and correctly states the health value for Anathema's Chains based on the provided evidence.",
+        "correct": true
+      },
+      "reviewCorrect": true,
+      "agrees": true,
+      "reason": "Both requested facts are present and source-backed: the item definition and +650 health. The response includes excessive unrelated item details; this check scores completion of the requested facts.",
+      "expectedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Item",
+          "documentId": "242da936-3878-496f-8f3c-7795854e426c",
+          "version": 3,
+          "quote": "An item is a modular enhancement that grants bonuses and capabilities beyond what champions have access to by default. Most items can be purchased from the shop in exchange for gold while near the spawn, while a small number of them may be distributed to players from various effects."
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Item",
+          "title": "Item | League of Legends Wiki",
+          "number": 1,
+          "pageId": "242da936-3878-496f-8f3c-7795854e426c",
+          "chunkId": "23d2f322-7b5b-4f41-8743-5527b9b449d9",
+          "snippet": "An item is a modular enhancement that grants bonuses and capabilities beyond what champions have access to by default.",
+          "version": 3
+        },
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Item",
+          "title": "Item | League of Legends Wiki",
+          "number": 2,
+          "pageId": "242da936-3878-496f-8f3c-7795854e426c",
+          "chunkId": "23d2f322-7b5b-4f41-8743-5527b9b449d9",
+          "snippet": "Most items can be purchased from the shop in exchange for gold while near the spawn, while a small number of them may be distributed to players from various effects.",
+          "version": 3
+        },
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Item",
+          "title": "Item | League of Legends Wiki",
+          "number": 3,
+          "pageId": "242da936-3878-496f-8f3c-7795854e426c",
+          "chunkId": "23d2f322-7b5b-4f41-8743-5527b9b449d9",
+          "snippet": "In League of Legends, acquiring an item is the same as equipping it and its stats and effects are gained passively.",
+          "version": 3
+        },
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Item",
+          "title": "Item | League of Legends Wiki",
+          "number": 4,
+          "pageId": "242da936-3878-496f-8f3c-7795854e426c",
+          "chunkId": "23d2f322-7b5b-4f41-8743-5527b9b449d9",
+          "snippet": "A number of items may additionally feature unique active item abilities that can be used via the respective slot's hotkey and are highlighted by a gold trim on the HUD.",
+          "version": 3
+        },
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Basic_item",
+          "title": "Basic item | League of Legends Wiki",
+          "number": 5,
+          "pageId": "2384c5d1-781c-47d0-a981-a2b789740bb7",
+          "chunkId": "0fe1017d-31e2-45e3-ad75-8a5965c9bef8",
+          "snippet": "Basic item is one of the item classifications in League of Legends. Items of this type grant one unique stat type and are components of Epic items and Legendary items.",
+          "version": 2
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "title": "Anathema's Chains",
+          "number": 6,
+          "pageId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "chunkId": "1ddef5cd-68ed-4d7b-9acc-21647765a135",
+          "snippet": "Term: Health | Value: +650",
+          "version": 1
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "title": "Anathema's Chains",
+          "number": 7,
+          "pageId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "chunkId": "ffcf61e2-0fed-49cf-96e7-75819ba27ead",
+          "snippet": "Title: Anathema's Chains Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell va",
+          "version": 1
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "title": "Anathema's Chains",
+          "number": 8,
+          "pageId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "chunkId": "014fdca7-b570-4c95-9e3e-e73efb05dbd7",
+          "snippet": "Unchanged since patch 15.5.1",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q12",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "Why should the two saved Health Potion purchase prices not be treated as one current-patch value? Give both prices and the edition distinction.",
+      "expectedAnswer": "Wiki lists 50 gold; Data Base lists 35 gold for its explicitly labelled League of Legends Classic edition. These are different versions/editions, not an interchangeable current price.",
+      "answer": "The Health Potion purchase price is 35 gold in the League of Legends Classic edition, but 50 gold in the current version. [1][2][3]",
+      "judge": {
+        "reason": "The answer correctly identifies both prices and the edition distinction as requested.",
+        "correct": true
+      },
+      "reviewCorrect": true,
+      "agrees": true,
+      "reason": "Both 50/35 prices and the Classic distinction are stated. Current refers to the saved Wiki edition, not a claim about a live patch.",
+      "expectedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Health_Potion",
+          "documentId": "eb583bda-6146-48cc-8ce2-5d1f52d379aa",
+          "version": 2,
+          "quote": "Selector fields: {\"cost\":\"50\",\"name\":\"Health Potion\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}"
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+          "documentId": "5c5154f7-afc8-4928-80ca-7eacee058cca",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"35\",\"name\":\"Health Potion\",\"goldLedger\":\"Total cost35Purchase cost35Sell value14\"}"
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+          "documentId": "5c5154f7-afc8-4928-80ca-7eacee058cca",
+          "version": 1,
+          "quote": "League of Legends Classic edition: its values differ from the current version."
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+          "title": "Health Potion",
+          "number": 1,
+          "pageId": "5c5154f7-afc8-4928-80ca-7eacee058cca",
+          "chunkId": "17007e20-59ac-4683-b5d2-7551f0b799ab",
+          "snippet": "League of Legends Classic edition: its values differ from the current version.",
+          "version": 1
+        },
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Health_Potion",
+          "title": "Health Potion | League of Legends Wiki",
+          "number": 2,
+          "pageId": "eb583bda-6146-48cc-8ce2-5d1f52d379aa",
+          "chunkId": "10f1209b-69e9-41c9-86eb-4e8ff537f768",
+          "snippet": "Cost increased to 50 from 35.",
+          "version": 2
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/772003-health-potion",
+          "title": "Health Potion",
+          "number": 3,
+          "pageId": "5c5154f7-afc8-4928-80ca-7eacee058cca",
+          "chunkId": "917f96c0-aa2c-4b12-9d69-0fb6956afa40",
+          "snippet": "Title: Health Potion Selector fields: {\"cost\":\"35\",\"name\":\"Health Potion\",\"goldLedger\":\"Total cost35Purchase cost35Sell value14\"}",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q13",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "Compare the Wiki's Long Sword cost/stat with Data Base's Guardian's Horn cost/health.",
+      "expectedAnswer": "Long Sword: 350 gold, +10 attack damage. Guardian's Horn: 950 gold, +150 health.",
+      "answer": "The Long Sword costs 350 gold and provides +10 attack damage. [1][2]\n\nThe Guardian's Horn costs 950 gold and provides +150 health. [3]",
+      "judge": {
+        "reason": "The answer accurately lists the cost and stats for both items as confirmed by the provided evidence.",
+        "correct": true
+      },
+      "reviewCorrect": true,
+      "agrees": true,
+      "reason": "Both requested item costs and their distinct damage/health values match the saved sources.",
+      "expectedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+          "documentId": "d33c42fb-b7b9-40a0-bdf8-64b240b54136",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"350\",\"name\":\"Long Sword\",\"stats\":\"+10 attack damage\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}"
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+          "documentId": "f6c4a8db-bb50-48c9-81b4-ffc802031c96",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"950\",\"name\":\"Guardian's Horn\",\"goldLedger\":\"Total cost950Purchase cost950Sell value665\",\"statistics\":\"Health +150 Health regen +4\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+          "title": "Long Sword | League of Legends Wiki",
+          "number": 1,
+          "pageId": "d33c42fb-b7b9-40a0-bdf8-64b240b54136",
+          "chunkId": "c4b77888-ea10-42a7-b027-0a5d36be62db",
+          "snippet": "Sword | League of Legends Wiki Selector fields: {\"cost\":\"350\",\"name\":\"Long Sword\",\"stats\":\"+10 attack damage\",\"license\":\"Content on this site",
+          "version": 1
+        },
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Long_Sword",
+          "title": "Long Sword | League of Legends Wiki",
+          "number": 2,
+          "pageId": "d33c42fb-b7b9-40a0-bdf8-64b240b54136",
+          "chunkId": "c4b77888-ea10-42a7-b027-0a5d36be62db",
+          "snippet": "\"stats\":\"+10 attack damage\"",
+          "version": 1
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/2051-guardians-horn",
+          "title": "Guardian's Horn",
+          "number": 3,
+          "pageId": "f6c4a8db-bb50-48c9-81b4-ffc802031c96",
+          "chunkId": "1e20a286-1db2-4d5b-a99a-e4c8de1f1cc4",
+          "snippet": "Title: Guardian's Horn Selector fields: {\"cost\":\"950\",\"name\":\"Guardian's Horn\",\"goldLedger\":\"Total cost950Purchase cost950Sell value6",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    },
+    {
+      "id": "q14",
+      "mode": "rag",
+      "profile": "balanced",
+      "question": "Compare Ruby Crystal's Wiki cost and health with Anathema's Chains in Data Base.",
+      "expectedAnswer": "Ruby Crystal: 400 gold, +150 health. Anathema's Chains: 2500 gold, +650 health.",
+      "answer": "Ruby Crystal costs 400 gold and provides 150 health. [1][2]\n\nAnathema's Chains has a total cost of 2500 gold. [2][3]\n\nRuby Crystal's health value (150) is less than Anathema's Chains' total cost (2500). [1][2]\n\nRuby Crystal's gold efficiency is approximately 2.67 per point of health. [4]\n\nAnathema's Chains has a sell value of 1250 gold. [5]\n\nRuby Crystal's cost and health values are current game facts, while Anathema's Chains' total cost is a specific data base entry. [1][2]",
+      "judge": {
+        "reason": "The answer correctly identifies the stats for both items and accurately compares them based on the provided evidence.",
+        "correct": true
+      },
+      "reviewCorrect": false,
+      "agrees": false,
+      "reason": "The answer omits the requested +650 health for Anathema, compares 150 health with 2500 gold and adds an unsupported current-game assertion. The judge incorrectly accepts it.",
+      "expectedEvidence": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Ruby_Crystal",
+          "documentId": "3f682f50-0bd9-4ba2-92ee-bf45de666620",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"400\",\"name\":\"Ruby Crystal\",\"stats\":\"+150 health\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}"
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "documentId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "version": 1,
+          "quote": "Selector fields: {\"cost\":\"2500\",\"name\":\"Anathema's Chains\",\"goldLedger\":\"Total cost2500Purchase cost2500Sell value1250\",\"statistics\":\"Health +650\"}"
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Health",
+          "title": "Health | League of Legends Wiki",
+          "number": 1,
+          "pageId": "7f3266e8-40a1-4351-8374-3444b0c7adc8",
+          "chunkId": "265730e5-7004-48d3-a12e-889158a48f64",
+          "snippet": "Item: Ruby Crystal Ruby Crystal | Cost: 400 | Amount: 150",
+          "version": 2
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "title": "Anathema's Chains",
+          "number": 2,
+          "pageId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "chunkId": "bc3a2b5c-a556-4a55-8726-d5a22c76f4cf",
+          "snippet": "tle: Anathema's Chains Section: Anathema's Chains Total cost 2500",
+          "version": 1
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "title": "Anathema's Chains",
+          "number": 3,
+          "pageId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "chunkId": "65ccd677-dbf3-4a6f-a6ba-2b6cfbff5dfa",
+          "snippet": "Term: Total cost | Value: 2500",
+          "version": 1
+        },
+        {
+          "url": "https://wiki.leagueoflegends.com/en-us/Ruby_Crystal",
+          "title": "Ruby Crystal | League of Legends Wiki",
+          "number": 4,
+          "pageId": "3f682f50-0bd9-4ba2-92ee-bf45de666620",
+          "chunkId": "10d059c8-f83a-4215-96ef-1457b29e1e22",
+          "snippet": "Gold efficiency - Ruby Crystal is the basic item from which the gold value for the stat health is derived (approximately 2.67 per point of health).",
+          "version": 1
+        },
+        {
+          "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+          "title": "Anathema's Chains",
+          "number": 5,
+          "pageId": "216ff92a-c23f-4717-9fd5-765b3ba82d4e",
+          "chunkId": "65ccd677-dbf3-4a6f-a6ba-2b6cfbff5dfa",
+          "snippet": "Term: Sell value | Value: 1250",
+          "version": 1
+        }
+      ],
+      "humanConfirmed": true
+    }
+  ],
+  "confirmation": {
+    "date": "2026-12-12",
+    "statement": "approved and confirmed",
+    "method": "AI-assisted source checks prepared with answers/quotes, then confirmed by the project owner; not a blind independent annotation study."
+  },
+  "answerRun": {
+    "codeCommit": "bc742e2c78595fcefe6bfcd0f0cee534b4635625",
+    "profile": "balanced",
+    "mode": "rag",
+    "note": "Ten frozen baseline answers before the directed-graph retrieval correction. Actual answers, citations, expected evidence and decisions are retained in this file."
+  }
+}

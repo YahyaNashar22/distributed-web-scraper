@@ -1,0 +1,111 @@
+{
+  "checkedAt": "2026-12-12T10:01:01.002Z",
+  "siteId": "d8104051-5faa-45dc-a8e9-a331ef9d051b",
+  "pageId": "53e2b703-08f5-4cf0-94a2-e05400f4c677",
+  "snapshots": [
+    {
+      "revision": 1,
+      "documentVersion": 1,
+      "answer": {
+        "answer": "The revision printed in the Static champion fixtures archive is Revision 1. [1]",
+        "queries": [
+          {
+            "text": "Static champion fixtures archive revision",
+            "siteId": null
+          }
+        ],
+        "refused": false,
+        "subgraph": {
+          "edges": [],
+          "nodes": [],
+          "truncated": false
+        },
+        "citations": [
+          {
+            "url": "http://fixture-static:8080/static/",
+            "title": "Static champion fixtures",
+            "number": 1,
+            "pageId": "53e2b703-08f5-4cf0-94a2-e05400f4c677",
+            "chunkId": "128859ea-d0cb-430c-a6d8-ef1a2780284d",
+            "snippet": "Static champion fixtures Synthetic test archive. Revision 1. Champion 1 Champion 2 Champion 3 Champion 4 Champion 5 Champion 6 Champion 7 Ch",
+            "version": 1
+          }
+        ],
+        "retrieved": [
+          {
+            "id": "128859ea-d0cb-430c-a6d8-ef1a2780284d",
+            "text": "Title: Static champion fixtures\nSection: Static champion fixtures\nSynthetic test archive.\nRevision 1.\nChampion 1\nChampion 2\nChampion 3\nChampion 4\nChampion 5\nChampion 6\nChampion 7\nChampion 8\nChampion 9\nChampion 10\nChampion 11\nChampion 12\nChampion 13\nChampion 14\nChampion 15\nChampion 16\nChampion 17\nChampion 18\nChampion 19\nChampion 20\nChampion 21\nChampion 22\nChampion 23\nChampion 24\nChampion 25\nChampion 26\nChampion 27\nChampion 28\nChampion 29\nChampion 30\nChampion 31\nChampion 32\nChampion 33\nChampion 34\nChampion 35\nChampion 36\nChampion 37\nChampion 38\nChampion 39\nChampion 40\nChampion 41\nChampion 42\nChampion 43\nChampion 44\nChampion 45\nChampion 46\nChampion 47\nChampion 48\nChampion 49\nChampion 50\nChampion 51\nChampion 52\nChampion 53\nChampion 54\nChampion 55\nChampion 56\nChampion 57\nChampion 58\nChampion 59\nChampion 60\nChampion 61\nChampion 62\nChampion 63\nChampion 64\nChampion 65\nChampion 66\nChampion 67\nChampion 68\nChampion 69\nChampion 70\nChampion 71\nChampion 72\nChampion 73\nChampion 74\nChampion 75\nChampion 76\nChampion 77\nChampion 78\nChampion 79\nChampion 80\nChampion 81\nChampion 82\nChampion 83\nChampion 84\nChampion 85\nChampion 86\nChampion 87\nChampion 88\nChampion 89\nChampion 90\nChampion 91\nChampion 92\nChampion 93\nChampion 94\nChampion 95\nChampion 96\nChampion 97\nChampion 98\nChampion 99\nChampion 100",
+            "score": 0.01639344262295082,
+            "title": "Static champion fixtures",
+            "pageId": "53e2b703-08f5-4cf0-94a2-e05400f4c677",
+            "siteId": "d8104051-5faa-45dc-a8e9-a331ef9d051b",
+            "profile": "balanced",
+            "version": 1,
+            "distance": 0.2527895405825338,
+            "sourceUrl": "http://fixture-static:8080/static/",
+            "versionId": "1957f83a-5d83-4d4b-8a3a-fdc684eb7420",
+            "vectorRank": 1,
+            "contentHash": "e278cda0607e2ef89bd6a90debecda5fc606103dea3d27c8914d75214a8277c8",
+            "headingPath": ["Static champion fixtures"],
+            "keywordRank": 1,
+            "extractedFields": {
+              "role": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "revision": 2,
+      "documentVersion": 2,
+      "answer": {
+        "answer": "The revision printed in the Static champion fixtures archive is Revision 2. [1]",
+        "queries": [
+          {
+            "text": "Static champion fixtures archive revision",
+            "siteId": null
+          }
+        ],
+        "refused": false,
+        "subgraph": {
+          "edges": [],
+          "nodes": [],
+          "truncated": false
+        },
+        "citations": [
+          {
+            "url": "http://fixture-static:8080/static/",
+            "title": "Static champion fixtures",
+            "number": 1,
+            "pageId": "53e2b703-08f5-4cf0-94a2-e05400f4c677",
+            "chunkId": "cf76baf9-afab-45af-b231-a2f7d7fc3452",
+            "snippet": "Static champion fixtures Synthetic test archive. Revision 2. Champion 1 Champion 2 Champion 3 Champion 4 Champion 5 Champion 6 Champion 7 Ch",
+            "version": 2
+          }
+        ],
+        "retrieved": [
+          {
+            "id": "cf76baf9-afab-45af-b231-a2f7d7fc3452",
+            "text": "Title: Static champion fixtures\nSection: Static champion fixtures\nSynthetic test archive.\nRevision 2.\nChampion 1\nChampion 2\nChampion 3\nChampion 4\nChampion 5\nChampion 6\nChampion 7\nChampion 8\nChampion 9\nChampion 10\nChampion 11\nChampion 12\nChampion 13\nChampion 14\nChampion 15\nChampion 16\nChampion 17\nChampion 18\nChampion 19\nChampion 20\nChampion 21\nChampion 22\nChampion 23\nChampion 24\nChampion 25\nChampion 26\nChampion 27\nChampion 28\nChampion 29\nChampion 30\nChampion 31\nChampion 32\nChampion 33\nChampion 34\nChampion 35\nChampion 36\nChampion 37\nChampion 38\nChampion 39\nChampion 40\nChampion 41\nChampion 42\nChampion 43\nChampion 44\nChampion 45\nChampion 46\nChampion 47\nChampion 48\nChampion 49\nChampion 50\nChampion 51\nChampion 52\nChampion 53\nChampion 54\nChampion 55\nChampion 56\nChampion 57\nChampion 58\nChampion 59\nChampion 60\nChampion 61\nChampion 62\nChampion 63\nChampion 64\nChampion 65\nChampion 66\nChampion 67\nChampion 68\nChampion 69\nChampion 70\nChampion 71\nChampion 72\nChampion 73\nChampion 74\nChampion 75\nChampion 76\nChampion 77\nChampion 78\nChampion 79\nChampion 80\nChampion 81\nChampion 82\nChampion 83\nChampion 84\nChampion 85\nChampion 86\nChampion 87\nChampion 88\nChampion 89\nChampion 90\nChampion 91\nChampion 92\nChampion 93\nChampion 94\nChampion 95\nChampion 96\nChampion 97\nChampion 98\nChampion 99\nChampion 100",
+            "score": 0.01639344262295082,
+            "title": "Static champion fixtures",
+            "pageId": "53e2b703-08f5-4cf0-94a2-e05400f4c677",
+            "siteId": "d8104051-5faa-45dc-a8e9-a331ef9d051b",
+            "profile": "balanced",
+            "version": 2,
+            "distance": 0.254418967047209,
+            "sourceUrl": "http://fixture-static:8080/static/",
+            "versionId": "a37b73b7-81ab-429f-818a-0a37d770f2f0",
+            "vectorRank": 1,
+            "contentHash": "76b4188fb526d3ef5303101b12b1a889c4684826854dc9fdb9873f8579f32b4e",
+            "headingPath": ["Static champion fixtures"],
+            "keywordRank": 1,
+            "extractedFields": {
+              "role": ""
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "reviewedAt": "2026-12-12T10:03:04.304550+00:00",
+  "method": "Inspected both literal supporting spans for each observed alias pair. This is AI-assisted source review, not independent human verification.",
+  "pairsReviewed": 20,
+  "distinctIdentities": 7,
+  "accepted": 20,
+  "scope": "Case variants of seven statistic identities; does not validate champion-name disambiguation or all graph facts.",
+  "humanReview": "Confirmed by project owner in this session",
+  "pairs": [
+    {
+      "id": "ce2ff503-0172-4f8d-bbed-bba097eda964",
+      "type": "Stat",
+      "key": "stat:ability power",
+      "name": "Ability Power",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Blasting_Wand",
+        "span": "Selector fields: {\"cost\":\"850\",\"name\":\"Blasting Wand\",\"stats\":\"+45 ability power\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "ability power",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/4013-lightning-braid",
+        "span": "Term: Ability power | Value: +70",
+        "alias": "Ability power",
+        "version": 1
+      },
+      "check": 1,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "76d8d14d-56be-481e-a388-f3a5843a53c7",
+      "type": "Stat",
+      "key": "stat:armor",
+      "name": "Armor",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Armored_Advance",
+        "span": "Selector fields: {\"cost\":\"1200\",\"name\":\"Armored Advance\",\"stats\":\"+35 armor+45 movement speed\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "armor",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/4013-lightning-braid",
+        "span": "Term: Armor | Value: +30",
+        "alias": "Armor",
+        "version": 1
+      },
+      "check": 2,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "7f103de8-1ce6-4b06-942c-a892cea168d8",
+      "type": "Stat",
+      "key": "stat:attack damage",
+      "name": "attack damage",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Cull",
+        "span": "Selector fields: {\"cost\":\"450\",\"name\":\"Cull\",\"stats\":\"+7 attack damage+3 health on-hit\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "attack damage",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/228003-deathblade",
+        "span": "Term: Attack damage | Value: +150",
+        "alias": "Attack damage",
+        "version": 1
+      },
+      "check": 3,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "917fce08-0eb8-46e6-af7b-1d60a7d2a53c",
+      "type": "Stat",
+      "key": "stat:attack speed",
+      "name": "attack speed",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/The_Golden_Spatula",
+        "span": "Selector fields: {\"cost\":\"0\",\"name\":\"The Golden Spatula\",\"stats\":\"+90 attack damage+125 ability power+20 ability haste+40 armor+40 magic resistance+60% attack speed+25% critical strike chance+350 health+200% base health regeneration+350 mana+200% base mana regeneration+10% movement speed+15% omnivamp\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "attack speed",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/223032-yun-tal-wildarrows",
+        "span": "Term: Attack speed | Value: +45 %",
+        "alias": "Attack speed",
+        "version": 1
+      },
+      "check": 4,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "b5670fc2-cf89-4edc-b9e0-81b83411ab11",
+      "type": "Stat",
+      "key": "stat:health",
+      "name": "Health",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Doran%27s_Shield",
+        "span": "Selector fields: {\"cost\":\"450\",\"name\":\"Doran's Shield\",\"stats\":\"+110 health+4 health per 5 seconds\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "health",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/773516-perfect-hex-core",
+        "span": "Term: Health | Value: +140",
+        "alias": "Health",
+        "version": 1
+      },
+      "check": 5,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "574f7628-25d1-464a-83b7-06dc24a4ac6a",
+      "type": "Stat",
+      "key": "stat:life steal",
+      "name": "Life steal",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Gunmetal_Greaves",
+        "span": "Selector fields: {\"cost\":\"1100\",\"name\":\"Gunmetal Greaves\",\"stats\":\"+45% attack speed+45 movement speed+5% life steal\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "life steal",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/228006-sanguine-blade",
+        "span": "Term: Life steal | Value: +30 %",
+        "alias": "Life steal",
+        "version": 1
+      },
+      "check": 6,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "84294608-2b1c-45d6-b54a-1e83083e3804",
+      "type": "Stat",
+      "key": "stat:mana",
+      "name": "Mana",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/The_Golden_Spatula",
+        "span": "Selector fields: {\"cost\":\"0\",\"name\":\"The Golden Spatula\",\"stats\":\"+90 attack damage+125 ability power+20 ability haste+40 armor+40 magic resistance+60% attack speed+25% critical strike chance+350 health+200% base health regeneration+350 mana+200% base mana regeneration+10% movement speed+15% omnivamp\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "mana",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/223040-seraphs-embrace",
+        "span": "Term: Mana | Value: +1200",
+        "alias": "Mana",
+        "version": 1
+      },
+      "check": 7,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "ce2ff503-0172-4f8d-bbed-bba097eda964",
+      "type": "Stat",
+      "key": "stat:ability power",
+      "name": "Ability Power",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Blasting_Wand",
+        "span": "Selector fields: {\"cost\":\"850\",\"name\":\"Blasting Wand\",\"stats\":\"+45 ability power\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "ability power",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/2050-guardians-shroud",
+        "span": "Term: Ability power | Value: +35",
+        "alias": "Ability power",
+        "version": 1
+      },
+      "check": 8,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "76d8d14d-56be-481e-a388-f3a5843a53c7",
+      "type": "Stat",
+      "key": "stat:armor",
+      "name": "Armor",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Armored_Advance",
+        "span": "Selector fields: {\"cost\":\"1200\",\"name\":\"Armored Advance\",\"stats\":\"+35 armor+45 movement speed\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "armor",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/773516-perfect-hex-core",
+        "span": "Term: Armor | Value: +10",
+        "alias": "Armor",
+        "version": 1
+      },
+      "check": 9,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "7f103de8-1ce6-4b06-942c-a892cea168d8",
+      "type": "Stat",
+      "key": "stat:attack damage",
+      "name": "attack damage",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Cull",
+        "span": "Selector fields: {\"cost\":\"450\",\"name\":\"Cull\",\"stats\":\"+7 attack damage+3 health on-hit\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "attack damage",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/223032-yun-tal-wildarrows",
+        "span": "Term: Attack damage | Value: +45",
+        "alias": "Attack damage",
+        "version": 1
+      },
+      "check": 10,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "917fce08-0eb8-46e6-af7b-1d60a7d2a53c",
+      "type": "Stat",
+      "key": "stat:attack speed",
+      "name": "attack speed",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/The_Golden_Spatula",
+        "span": "Selector fields: {\"cost\":\"0\",\"name\":\"The Golden Spatula\",\"stats\":\"+90 attack damage+125 ability power+20 ability haste+40 armor+40 magic resistance+60% attack speed+25% critical strike chance+350 health+200% base health regeneration+350 mana+200% base mana regeneration+10% movement speed+15% omnivamp\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "attack speed",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/228006-sanguine-blade",
+        "span": "Term: Attack speed | Value: +40 %",
+        "alias": "Attack speed",
+        "version": 1
+      },
+      "check": 11,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "b5670fc2-cf89-4edc-b9e0-81b83411ab11",
+      "type": "Stat",
+      "key": "stat:health",
+      "name": "Health",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Doran%27s_Shield",
+        "span": "Selector fields: {\"cost\":\"450\",\"name\":\"Doran's Shield\",\"stats\":\"+110 health+4 health per 5 seconds\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "health",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/228001-anathemas-chains",
+        "span": "Term: Health | Value: +650",
+        "alias": "Health",
+        "version": 1
+      },
+      "check": 12,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "574f7628-25d1-464a-83b7-06dc24a4ac6a",
+      "type": "Stat",
+      "key": "stat:life steal",
+      "name": "Life steal",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Gunmetal_Greaves",
+        "span": "Selector fields: {\"cost\":\"1100\",\"name\":\"Gunmetal Greaves\",\"stats\":\"+45% attack speed+45 movement speed+5% life steal\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "life steal",
+        "version": 2
+      },
+      "right": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Guardian%27s_Hammer",
+        "span": "Life steal",
+        "alias": "Life steal",
+        "version": 2
+      },
+      "check": 13,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "84294608-2b1c-45d6-b54a-1e83083e3804",
+      "type": "Stat",
+      "key": "stat:mana",
+      "name": "Mana",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/The_Golden_Spatula",
+        "span": "Selector fields: {\"cost\":\"0\",\"name\":\"The Golden Spatula\",\"stats\":\"+90 attack damage+125 ability power+20 ability haste+40 armor+40 magic resistance+60% attack speed+25% critical strike chance+350 health+200% base health regeneration+350 mana+200% base mana regeneration+10% movement speed+15% omnivamp\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "mana",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/223004-manamune",
+        "span": "Term: Mana | Value: +600",
+        "alias": "Mana",
+        "version": 1
+      },
+      "check": 14,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "ce2ff503-0172-4f8d-bbed-bba097eda964",
+      "type": "Stat",
+      "key": "stat:ability power",
+      "name": "Ability Power",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Blasting_Wand",
+        "span": "Selector fields: {\"cost\":\"850\",\"name\":\"Blasting Wand\",\"stats\":\"+45 ability power\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "ability power",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/3853-shard-of-true-ice",
+        "span": "Term: Ability power | Value: +40",
+        "alias": "Ability power",
+        "version": 1
+      },
+      "check": 15,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "76d8d14d-56be-481e-a388-f3a5843a53c7",
+      "type": "Stat",
+      "key": "stat:armor",
+      "name": "Armor",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Armored_Advance",
+        "span": "Selector fields: {\"cost\":\"1200\",\"name\":\"Armored Advance\",\"stats\":\"+35 armor+45 movement speed\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "armor",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/663058-shield-of-molten-stone",
+        "span": "Term: Armor | Value: +80",
+        "alias": "Armor",
+        "version": 1
+      },
+      "check": 16,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "7f103de8-1ce6-4b06-942c-a892cea168d8",
+      "type": "Stat",
+      "key": "stat:attack damage",
+      "name": "attack damage",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Cull",
+        "span": "Selector fields: {\"cost\":\"450\",\"name\":\"Cull\",\"stats\":\"+7 attack damage+3 health on-hit\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "attack damage",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/228006-sanguine-blade",
+        "span": "Term: Attack damage | Value: +130",
+        "alias": "Attack damage",
+        "version": 1
+      },
+      "check": 17,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "917fce08-0eb8-46e6-af7b-1d60a7d2a53c",
+      "type": "Stat",
+      "key": "stat:attack speed",
+      "name": "attack speed",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/The_Golden_Spatula",
+        "span": "Selector fields: {\"cost\":\"0\",\"name\":\"The Golden Spatula\",\"stats\":\"+90 attack damage+125 ability power+20 ability haste+40 armor+40 magic resistance+60% attack speed+25% critical strike chance+350 health+200% base health regeneration+350 mana+200% base mana regeneration+10% movement speed+15% omnivamp\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "attack speed",
+        "version": 1
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/4014-frozen-mallet",
+        "span": "Term: Attack speed | Value: +60 %",
+        "alias": "Attack speed",
+        "version": 1
+      },
+      "check": 18,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "b5670fc2-cf89-4edc-b9e0-81b83411ab11",
+      "type": "Stat",
+      "key": "stat:health",
+      "name": "Health",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Doran%27s_Shield",
+        "span": "Selector fields: {\"cost\":\"450\",\"name\":\"Doran's Shield\",\"stats\":\"+110 health+4 health per 5 seconds\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "health",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/3869-celestial-opposition",
+        "span": "Term: Health | Value: +200",
+        "alias": "Health",
+        "version": 1
+      },
+      "check": 19,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    },
+    {
+      "id": "574f7628-25d1-464a-83b7-06dc24a4ac6a",
+      "type": "Stat",
+      "key": "stat:life steal",
+      "name": "Life steal",
+      "left": {
+        "url": "https://wiki.leagueoflegends.com/en-us/Guardian%27s_Hammer",
+        "span": "Selector fields: {\"cost\":\"950\",\"name\":\"Guardian's Hammer\",\"stats\":\"+25 attack damage+150 health+5% life steal\",\"license\":\"Content on this site is licensed under CC BY-SA 3.0; additional terms may apply. This website is developed and ran by Weird Gloop. Any data is subject to Weird Gloopâ€™s privacy policy.\"}",
+        "alias": "life steal",
+        "version": 2
+      },
+      "right": {
+        "url": "https://league-of-data-base.com/en/items/228006-sanguine-blade",
+        "span": "Term: Life steal | Value: +30 %",
+        "alias": "Life steal",
+        "version": 1
+      },
+      "check": 20,
+      "decision": "same entity",
+      "reason": "Both observed labels name the same statistic; case variation does not change the stat identity. Numeric values remain on separate evidence-backed item edges.",
+      "reviewer": "Codex, source-assisted review",
+      "humanConfirmed": true
+    }
+  ],
+  "confirmation": {
+    "date": "2026-12-12",
+    "statement": "approved and confirmed",
+    "method": "AI-assisted source checks prepared with answers/quotes, then confirmed by the project owner; not a blind independent annotation study."
+  }
+}
