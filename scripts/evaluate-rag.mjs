@@ -1,5 +1,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { api, login } from "./client.mjs";
 
 const option = (name, fallback) =>
@@ -18,11 +20,85 @@ if (
   throw Error("Use --profile=compact|balanced and --mode=rag|graph|both");
 const questions = JSON.parse(await readFile("eval/questions.json", "utf8"));
 const output = option("output", `eval/results-${profile}.json`);
+let codeCommit = "source bundle";
+try {
+  codeCommit = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+} catch {
+  /* A source ZIP need not contain Git metadata. */
+}
+const promptHash = createHash("sha256");
+for (const name of ["extract", "answer", "rewrite", "grade"])
+  promptHash.update(await readFile(`prompts/${name}.txt`));
+const run = {
+  codeCommit,
+  promptFingerprint: promptHash.digest("hex"),
+  questionsSha256: createHash("sha256")
+    .update(await readFile("eval/questions.json"))
+    .digest("hex"),
+  startedAt: new Date().toISOString(),
+  maxDistance: Number(process.env.RAG_MAX_DISTANCE ?? 0.6),
+  embeddingModel: process.env.RAG_EMBEDDING_MODEL ?? "qwen3-embedding:0.6b",
+  generationModel: process.env.RAG_CHAT_MODEL ?? "qwen3.5:4b",
+};
+const pipeline = createHash("sha256").update(
+  run.promptFingerprint +
+    run.questionsSha256 +
+    profile +
+    run.maxDistance +
+    run.embeddingModel +
+    run.generationModel,
+);
+for (const file of [
+  "packages/application/src/rag/chunkDocument.ts",
+  "packages/application/src/rag/ProcessAiJob.ts",
+  "packages/application/src/rag/retrieval.ts",
+  "packages/application/src/rag/ontology.ts",
+  "packages/application/src/rag/selectorFacts.ts",
+  "packages/infrastructure/src/rag/PostgresRagIndex.ts",
+  "packages/infrastructure/src/rag/PostgresKnowledgeGraph.ts",
+  "packages/infrastructure/src/rag/OllamaModel.ts",
+])
+  pipeline.update((await readFile(file, "utf8")).replace(/\r\n/g, "\n"));
+run.pipelineFingerprint = pipeline.digest("hex");
 let results = [];
 try {
-  results = JSON.parse(await readFile(output, "utf8")).results;
+  const previous = JSON.parse(await readFile(output, "utf8"));
+  if (previous.run?.pipelineFingerprint !== run.pipelineFingerprint)
+    throw Error(
+      "The existing output belongs to a different pipeline/configuration. Use --output=PATH for a fresh run.",
+    );
+  results = previous.results;
+  Object.assign(run, previous.run);
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
+}
+await login();
+if (!process.argv.includes("--allow-background")) {
+  const deadline = Date.now() + 3600000;
+  while (true) {
+    const state = await api("/rag/status");
+    const pending = state.jobs
+      .filter(
+        (job) =>
+          ["index", "embed", "extract"].includes(job.kind) &&
+          ["pending", "processing"].includes(job.status),
+      )
+      .reduce((sum, job) => sum + job.count, 0);
+    const index = state.indexes.find((index) => index.profile === profile);
+    if (!pending && index?.embedded === index?.chunks && index?.chunks > 0)
+      break;
+    if (Date.now() > deadline)
+      throw Error(
+        "Indexing is not ready after one hour. Inspect /rag/status before evaluating.",
+      );
+    console.log(
+      `Waiting for stable indexes: ${pending} background jobs remain.`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+  }
 }
 await login();
 async function wait(job) {
@@ -53,7 +129,7 @@ function summary() {
           ? answerable.filter((r) => r.recallAt5).length / answerable.length
           : null,
         sourceCoverageAt5: answerable.length
-          ? answerable.reduce((sum, r) => sum + r.sourceCoverageAt5, 0) /
+          ? answerable.reduce((sum, r) => sum + (r.sourceCoverageAt5 ?? 0), 0) /
             answerable.length
           : null,
         correctness: group.length
@@ -75,6 +151,7 @@ async function save() {
     JSON.stringify(
       {
         generatedAt: new Date().toISOString(),
+        run,
         profile,
         judge:
           "Local configured generation model; verify judgments against source evidence",
@@ -103,6 +180,7 @@ for (const mode of modes) {
           answer.retrieved.slice(0, 5).map((chunk) => chunk.sourceUrl),
         ),
       ];
+      const answerDurationMs = Date.now() - started;
       const hits = question.expectedSources.filter((url) =>
         topUrls.includes(url),
       ).length;
@@ -133,6 +211,7 @@ for (const mode of modes) {
           : 0,
         grade,
         durationMs: Date.now() - started,
+        answerDurationMs,
         answer,
       });
       console.log(

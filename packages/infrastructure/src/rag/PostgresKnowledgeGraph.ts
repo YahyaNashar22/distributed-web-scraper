@@ -19,13 +19,31 @@ export class PostgresKnowledgeGraph implements IKnowledgeGraph {
   ) {}
 
   async cachedExtraction(model: string, hash: string): Promise<unknown | null> {
-    return (
-      (
-        await this._pool.query(
-          "SELECT extraction FROM rag_extraction_cache WHERE model=$1 AND content_hash=$2",
-          [model, hash],
-        )
-      ).rows[0]?.extraction ?? null
+    const outcome = (
+      await this._pool.query(
+        "SELECT extraction,rejection FROM rag_extraction_cache WHERE model=$1 AND content_hash=$2",
+        [model, hash],
+      )
+    ).rows[0];
+    if (outcome?.rejection)
+      throw new InvalidModelOutput(
+        `Cached extraction rejection: ${outcome.rejection.reason}`,
+      );
+    return outcome?.extraction ?? null;
+  }
+  async rejectExtraction(
+    chunk: StoredChunk,
+    model: string,
+    response: unknown,
+    reason: string,
+  ): Promise<void> {
+    await this._pool.query(
+      "INSERT INTO rag_extraction_cache(model,content_hash,rejection) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING",
+      [
+        model,
+        chunk.contentHash,
+        JSON.stringify({ reason, response: response ?? null }),
+      ],
     );
   }
   async saveExtraction(

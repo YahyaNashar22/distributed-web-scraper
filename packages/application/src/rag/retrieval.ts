@@ -40,11 +40,21 @@ export function fuseQueries(lists: RetrievedChunk[][]): RetrievedChunk[] {
       });
     }
   const counts = new Map<string, number>();
-  return [...combined.values()]
-    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+  const ranked = [...combined.values()].sort(
+    (a, b) => b.score - a.score || a.id.localeCompare(b.id),
+  );
+  const selected = new Set<string>();
+  return [
+    ...lists.flatMap((list) =>
+      list.slice(0, 2).map((chunk) => combined.get(chunk.id)!),
+    ),
+    ...ranked,
+  ]
     .filter((chunk) => {
+      if (selected.has(chunk.id)) return false;
       const count = counts.get(chunk.pageId) ?? 0;
       if (count >= 3) return false;
+      selected.add(chunk.id);
       counts.set(chunk.pageId, count + 1);
       return true;
     })
@@ -67,13 +77,21 @@ export function groundAnswer(
       const quote = reference.quote.replace(/\s+/g, " ").trim();
       if (
         !chunk ||
-        quote.length < 8 ||
+        !quote.length ||
         !chunk.text.replace(/\s+/g, " ").includes(quote)
       )
         continue;
+      const sourceText = chunk.text.replace(/\s+/g, " ");
+      const match = sourceText.indexOf(quote);
+      const snippet =
+        quote.length < 16
+          ? sourceText
+              .slice(Math.max(0, match - 50), match + quote.length + 80)
+              .trim()
+          : quote;
       let citation = citations.find(
         (citation) =>
-          citation.chunkId === chunk.id && citation.snippet === quote,
+          citation.chunkId === chunk.id && citation.snippet === snippet,
       );
       if (!citation) {
         citation = {
@@ -83,7 +101,7 @@ export function groundAnswer(
           version: chunk.version,
           url: chunk.sourceUrl,
           title: chunk.title,
-          snippet: quote,
+          snippet,
         };
         citations.push(citation);
       }

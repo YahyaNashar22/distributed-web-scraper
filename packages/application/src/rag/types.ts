@@ -147,6 +147,10 @@ export interface IRagJobs {
   ): Promise<void>;
 }
 export interface IRagIndex {
+  sources(
+    profile: ChunkProfile,
+    siteId?: string,
+  ): Promise<{ id: string; name: string; hostname: string }[]>;
   removePage(pageId: string): Promise<void>;
   page(pageId: string): Promise<IndexedPage | null>;
   replaceChunks(
@@ -174,6 +178,12 @@ export interface IRagIndex {
 }
 
 export interface IKnowledgeGraph {
+  rejectExtraction(
+    chunk: StoredChunk,
+    model: string,
+    response: unknown,
+    reason: string,
+  ): Promise<void>;
   cachedExtraction(model: string, hash: string): Promise<unknown | null>;
   saveExtraction(
     chunk: StoredChunk,

@@ -557,7 +557,7 @@ async function showDocument(id, version) {
 async function route() {
   if (!user) return;
   notice();
-  const [view, id] = location.hash.slice(1).split("/");
+  const [view, id, version] = location.hash.slice(1).split("/");
   const selected = [
     "search",
     "sources",
@@ -581,7 +581,7 @@ async function route() {
   else if (selected === "search") await search();
   else if (selected === "sources") await loadSites();
   else if (selected === "document" && id)
-    await showDocument(encodeURIComponent(id));
+    await showDocument(encodeURIComponent(id), version);
 }
 function handleForm(selector, action) {
   $(selector).addEventListener("submit", async (event) => {

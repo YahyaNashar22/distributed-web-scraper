@@ -28,6 +28,7 @@ COPY database database
 COPY scripts scripts
 COPY config config
 COPY prompts prompts
+COPY --chown=node:node eval/questions.json eval/questions.json
 RUN mkdir artifacts && chown node:node artifacts
 USER node
 EXPOSE 3000

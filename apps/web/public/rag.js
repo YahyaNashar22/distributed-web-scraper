@@ -1,4 +1,18 @@
 export function createRagUI({ api, el, link, table, notice, getUser }) {
+  const edgeLabel = (edge) =>
+    ({
+      HAS_ABILITY: "has ability",
+      HAS_ROLE: "has role",
+      BUILDS_FROM: "builds from",
+      GRANTS_STAT: "grants",
+      HAS_EFFECT: "has effect",
+      FROM_REGION: "comes from",
+      RELATED_TO: edge.properties.relationship || "is related to",
+    })[edge.type] ?? edge.type;
+  const entityLabel = (node) =>
+    node.type === "Item"
+      ? `${node.name} (${node.key.split(":")[1].replace(/^id /, "item #")})`
+      : node.name;
   const $ = (selector) => document.querySelector(selector);
   let requestId;
   let statusBusy = false;
@@ -36,6 +50,10 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
         sourceLink(`[${citation.number}] ${citation.title}`, citation.url),
         el("small", `Saved version ${citation.version}`),
         el("blockquote", citation.snippet),
+        link(
+          "Read saved version",
+          `#document/${citation.pageId}/${citation.version}`,
+        ),
       );
       list.append(item);
     }
@@ -49,28 +67,21 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       `panel answer-card${answer.refused ? " answer-refused" : ""}`,
     );
     card.append(
-      el(
-        "p",
-        answer.refused ? "NOT IN THE AVAILABLE EVIDENCE" : "ANSWER",
-        "eyebrow",
-      ),
+      el("p", answer.refused ? "NO VERIFIED ANSWER" : "ANSWER", "eyebrow"),
     );
     for (const paragraph of answer.answer.split(/\n\n/)) {
       const node = el("p");
       for (const part of paragraph.split(/(\[\d+\])/)) {
         const number = Number(part.match(/^\[(\d+)\]$/)?.[1]);
-        if (
-          number &&
-          answer.citations.some((citation) => citation.number === number)
-        ) {
-          const reference = link(part, `#citation-${number}`);
-          reference.addEventListener("click", (event) => {
-            event.preventDefault();
-            $(`#citation-${number}`)?.scrollIntoView({
-              behavior: "smooth",
-              block: "center",
-            });
-          });
+        const citation = answer.citations.find(
+          (citation) => citation.number === number,
+        );
+        if (number && citation) {
+          const reference = sourceLink(part, citation.url);
+          reference.setAttribute(
+            "aria-label",
+            `Source ${number}: ${citation.title}`,
+          );
           node.append(reference);
         } else node.append(document.createTextNode(part));
       }
@@ -147,7 +158,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       evidence.replaceChildren(
         el(
           "h3",
-          `${names.get(edge.source)} · ${edge.type} · ${names.get(edge.target)}`,
+          `${names.get(edge.source)} · ${edgeLabel(edge)} · ${names.get(edge.target)}`,
         ),
       );
       for (const item of edge.evidence)
@@ -171,7 +182,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       line.setAttribute("role", "button");
       line.setAttribute(
         "aria-label",
-        `${names.get(edge.source)} ${edge.type} ${names.get(edge.target)}`,
+        `${names.get(edge.source)} ${edgeLabel(edge)} ${names.get(edge.target)}`,
       );
       line.addEventListener("click", () => showEvidence(edge));
       line.addEventListener("keydown", (event) => {
@@ -215,7 +226,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     for (const edge of graph.edges) {
       const node = el(
         "button",
-        `${graph.nodes.find((node) => node.id === edge.source)?.name ?? "Entity"} — ${edge.type} — ${graph.nodes.find((node) => node.id === edge.target)?.name ?? "Entity"}`,
+        `${graph.nodes.find((node) => node.id === edge.source)?.name ?? "Entity"} — ${edgeLabel(edge)} — ${graph.nodes.find((node) => node.id === edge.target)?.name ?? "Entity"}`,
       );
       node.type = "button";
       node.addEventListener("click", () => showEvidence(edge));
@@ -356,7 +367,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
         return;
       }
       for (const match of matches) {
-        const button = el("button", `${match.name} · ${match.type}`);
+        const button = el("button", `${entityLabel(match)} · ${match.type}`);
         button.type = "button";
         button.addEventListener("click", async () => {
           try {

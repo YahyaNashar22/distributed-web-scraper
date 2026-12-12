@@ -113,10 +113,19 @@ export function validateExtraction(
   const normalizedText = whitespace(text);
   for (const node of result.nodes) {
     if (
+      !normalizeName(node.name) ||
       !normalizedText.includes(whitespace(node.span)) ||
       !normalizeName(node.span).includes(normalizeName(node.name))
     )
       throw new InvalidModelOutput(`Unsupported node mention: ${node.name}`);
+    if (
+      node.type === "Ability" &&
+      (!normalizeName(node.scope) ||
+        !normalizeName(text).includes(normalizeName(node.scope)))
+    )
+      throw new InvalidModelOutput(
+        "An ability requires an explicitly mentioned owner",
+      );
   }
   for (const edge of result.edges) {
     const from = result.nodes[edge.source],
@@ -141,7 +150,7 @@ export function validateExtraction(
     if (Object.keys(edge.properties).some((key) => !allowed.includes(key)))
       throw new InvalidModelOutput(`Invalid properties for ${edge.type}`);
     for (const value of Object.values(edge.properties))
-      if (value && !normalizeName(edge.span).includes(normalizeName(value)))
+      if (value && !whitespace(edge.span).includes(whitespace(value)))
         throw new InvalidModelOutput(`Unsupported edge property: ${value}`);
   }
   return result;

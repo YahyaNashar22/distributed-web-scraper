@@ -297,5 +297,46 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(await jobs.redeliver(created.id, latest)).toBe(false);
       });
     });
+    it("retains a rejected model response and does not call extraction again for the same input", async () => {
+      await pool.query(
+        "UPDATE pages SET normalized_url='https://example.test/champions/Renekton' WHERE id=$1",
+        [pageId],
+      );
+      const chunk = await prepare();
+      const generate = vi.fn(async () => ({
+        value: { bad: true },
+        usage: { inputTokens: 5, outputTokens: 3, durationMs: 1 },
+      }));
+      const model = {
+        identity: async () => ({
+          embedding: "model-a",
+          generation: "generator",
+        }),
+        embed: vi.fn(),
+        generate,
+      };
+      const processor = new ProcessAiJob(jobs, index, graph, model, {
+        extract: "",
+        answer: "",
+        rewrite: "",
+        grade: "",
+      });
+      const a = await jobs.enqueue({ kind: "extract", chunkId: chunk.id });
+      const b = await jobs.enqueue({ kind: "extract", chunkId: chunk.id });
+      await expect(processor.execute(a.id)).rejects.toThrow(
+        "Invalid graph JSON",
+      );
+      await expect(processor.execute(b.id)).rejects.toThrow(
+        "Cached extraction rejection",
+      );
+      expect(generate).toHaveBeenCalledTimes(1);
+      expect(
+        (
+          await pool.query(
+            "SELECT rejection FROM rag_extraction_cache WHERE rejection IS NOT NULL",
+          )
+        ).rows[0].rejection.response,
+      ).toEqual({ bad: true });
+    });
   },
 );

@@ -149,7 +149,7 @@ export class ProcessAiJob {
         .update(
           this._prompts.extract +
             JSON.stringify(extractionJsonSchema) +
-            "selector-v2:policy-v2",
+            "selector-v2:policy-v3",
         )
         .digest("hex");
       const model = `${identity.generation}:${promptHash}`;
@@ -160,63 +160,105 @@ export class ProcessAiJob {
             model,
             chunk.contentHash,
           );
-          if (value === null) {
-            const known = selectorFacts(chunk);
-            const content = chunk.text
-              .split("\n")
-              .filter(
-                (line) =>
-                  !line.startsWith("Selector fields:") &&
-                  !line.startsWith("Title:") &&
-                  !line.startsWith("Section:"),
-              )
-              .join("\n")
-              .trim();
-            const historicalOrAdministrative = chunk.headingPath.some(
-              (heading) =>
-                /^(Patch History|History|Old icons|Other media|Trivia|Cost Analysis|Gold efficiency|Categories|Availability|Gold ledger)$/i.test(
-                  heading,
-                ),
-            );
-            if (
-              !content ||
-              historicalOrAdministrative ||
-              known.edges.some((edge) => edge.type === "GRANTS_STAT")
-            ) {
-              value = known;
-            } else {
-              const result = await this._model.generate(
-                this._prompts.extract,
-                chunk.text
-                  .split("\n")
-                  .filter((line) => !line.startsWith("Selector fields:"))
-                  .join("\n"),
-                extractionJsonSchema,
+          try {
+            if (value === null) {
+              const known = selectorFacts(chunk);
+              const concreteSubject =
+                /\/champions\/[^/?]+|\/items\/\d+-/.test(chunk.sourceUrl) ||
+                Boolean(
+                  String(chunk.extractedFields.cost ?? "").trim() ||
+                  String(chunk.extractedFields.stats ?? "").trim(),
+                );
+              const content = chunk.text
+                .split("\n")
+                .filter(
+                  (line) =>
+                    !line.startsWith("Selector fields:") &&
+                    !line.startsWith("Title:") &&
+                    !line.startsWith("Section:"),
+                )
+                .join("\n")
+                .trim();
+              const historicalOrAdministrative = chunk.headingPath.some(
+                (heading) =>
+                  /^(Patch History|History|Revisions|Old icons|Other media|Trivia|References|See also|External links|Similar items|Strategy|Cost Analysis|Gold efficiency|Categories|Availability|Gold ledger)$/i.test(
+                    heading,
+                  ),
               );
-              await this._jobs.recordUsage(
-                job.id,
-                "extract",
-                identity.generation,
-                result.usage,
-              );
-              value = mergeExtractions(
-                known,
-                validateExtraction(result.value, chunk.text),
-              );
+              if (
+                !content ||
+                !concreteSubject ||
+                historicalOrAdministrative ||
+                known.edges.some((edge) => edge.type === "GRANTS_STAT")
+              ) {
+                value = known;
+              } else {
+                const result = await this._model.generate(
+                  this._prompts.extract,
+                  chunk.text
+                    .split("\n")
+                    .filter((line) => !line.startsWith("Selector fields:"))
+                    .join("\n"),
+                  extractionJsonSchema,
+                );
+                await this._jobs.recordUsage(
+                  job.id,
+                  "extract",
+                  identity.generation,
+                  result.usage,
+                );
+                value = result.value;
+                value = mergeExtractions(
+                  known,
+                  validateExtraction(value, chunk.text),
+                );
+              }
             }
+            await this._graph.saveExtraction(
+              chunk,
+              model,
+              validateExtraction(value, chunk.text),
+            );
+          } catch (error) {
+            if (error instanceof InvalidModelOutput)
+              await this._graph.rejectExtraction(
+                chunk,
+                model,
+                value ?? error.output,
+                error.message,
+              );
+            throw error;
           }
-          await this._graph.saveExtraction(
-            chunk,
-            model,
-            validateExtraction(value, chunk.text),
-          );
         },
       );
       return { chunkId: chunk.id };
     }
+    const sources = await this._index.sources(payload.profile, payload.siteId);
+    if (!sources.length)
+      return payload.kind === "search"
+        ? { results: [], queries: [] }
+        : groundAnswer({ claims: [] }, [], {
+            nodes: [],
+            edges: [],
+            truncated: false,
+          });
     const rewriteSchema = z
       .object({
-        queries: z.array(z.string().min(2).max(300)).min(1).max(3),
+        queries: z
+          .array(
+            z
+              .object({
+                text: z.string().min(2).max(300),
+                siteId: z
+                  .enum(
+                    sources.map((source) => source.id) as [string, ...string[]],
+                  )
+                  .nullable(),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(3),
         relations: z
           .array(
             z.enum(
@@ -231,7 +273,7 @@ export class ProcessAiJob {
       .strict();
     const rewritten = await this._model.generate(
       this._prompts.rewrite,
-      payload.question,
+      JSON.stringify({ question: payload.question, sources }),
       z.toJSONSchema(rewriteSchema) as Record<string, unknown>,
     );
     await this._jobs.recordUsage(
@@ -241,7 +283,17 @@ export class ProcessAiJob {
       rewritten.usage,
     );
     const queries = rewriteSchema.parse(rewritten.value).queries;
-    const queryEmbedding = await this._model.embed(queries, true);
+    if (
+      queries.some(
+        (query) =>
+          query.siteId && !sources.some((source) => source.id === query.siteId),
+      )
+    )
+      throw new InvalidModelOutput("Rewriter selected an unknown source");
+    const queryEmbedding = await this._model.embed(
+      queries.map((query) => query.text),
+      true,
+    );
     await this._jobs.recordUsage(
       job.id,
       "query-embed",
@@ -251,11 +303,11 @@ export class ProcessAiJob {
     const rankings = await Promise.all(
       queries.map((query, i) =>
         this._index.retrieve(
-          query,
+          query.text,
           queryEmbedding.value[i]!,
           identity.embedding,
           payload.profile,
-          payload.siteId,
+          payload.siteId ?? query.siteId ?? undefined,
         ),
       ),
     );

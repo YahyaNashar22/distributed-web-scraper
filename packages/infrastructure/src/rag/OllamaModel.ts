@@ -119,6 +119,7 @@ export class OllamaModel implements IRagModel {
     } catch {
       throw new InvalidModelOutput(
         `Model returned invalid JSON: ${message.content.slice(0, 500)}`,
+        message.content,
       );
     }
     return {

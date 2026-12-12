@@ -126,6 +126,55 @@ it("resolves reviewed bilingual roles and keeps item variants distinct", () => {
     entityKey({ ...node, type: "Item", name: "Sword", scope: "id 221001" }),
   );
 });
+it("does not accept a negative statistic when the quoted source says positive", () => {
+  const nodes = [
+    {
+      type: "Item",
+      name: "Sword",
+      scope: "",
+      span: "Sword grants +10 damage.",
+    },
+    {
+      type: "Stat",
+      name: "damage",
+      scope: "",
+      span: "Sword grants +10 damage.",
+    },
+  ];
+  expect(() =>
+    validateExtraction(
+      {
+        nodes,
+        edges: [
+          {
+            type: "GRANTS_STAT",
+            source: 0,
+            target: 1,
+            properties: { value: "-10" },
+            span: "Sword grants +10 damage.",
+          },
+        ],
+      },
+      "Sword grants +10 damage.",
+    ),
+  ).toThrow("Unsupported edge property");
+});
+it("accepts a short numeric quote and expands it into readable source context", () => {
+  const result = groundAnswer(
+    {
+      claims: [
+        {
+          text: "It costs 350 gold.",
+          citations: [{ chunkId: "a", quote: "350" }],
+        },
+      ],
+    },
+    [{ ...chunk("a"), score: 1 }],
+    { nodes: [], edges: [], truncated: false },
+  );
+  expect(result.refused).toBe(false);
+  expect(result.citations[0]!.snippet).toBe("Long Sword costs 350 gold.");
+});
 
 it("keeps comparison subjects represented rather than filling the result with one page", () => {
   const first = Array.from({ length: 8 }, (_, i) => ({

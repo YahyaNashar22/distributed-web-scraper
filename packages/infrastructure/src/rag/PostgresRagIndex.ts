@@ -19,6 +19,14 @@ export class PostgresRagIndex implements IRagIndex {
     private readonly _transactions: PostgresTransactionManager,
     private readonly _maxDistance = 0.6,
   ) {}
+  async sources(profile: ChunkProfile, siteId?: string) {
+    return (
+      await this._pool.query<{ id: string; name: string; hostname: string }>(
+        `SELECT DISTINCT s.id,s.name,s.hostname ${currentChunks} JOIN sites s ON s.id=p.site_id WHERE c.profile=$1 AND c.embedding_model IS NOT NULL AND ($2::uuid IS NULL OR s.id=$2) ORDER BY s.hostname`,
+        [profile, siteId ?? null],
+      )
+    ).rows;
+  }
 
   async removePage(pageId: string): Promise<void> {
     await this._transactions.execute(async (client) => {
