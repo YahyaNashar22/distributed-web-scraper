@@ -880,6 +880,34 @@
   "localDatabase": {
     "server": "PostgreSQL 17.10",
     "dumpClient": "PostgreSQL 17.12, cached Alpine client",
-    "imageUpgrade": "Pinned 17.12 image validated in CI; local pull interrupted by registry EOF/network timeout. Existing server remains running."
+    "imageUpgrade": "Pinned 17.12 image validated in CI; latest local pull returned 401, then an isolated anonymous retry stalled and was stopped. Existing healthy 17.10 server remains running; no data or containers were removed."
+  },
+  "deliveryReview": {
+    "checkedAt": "2026-12-12T17:38:28.927Z",
+    "codeCommit": "184f262",
+    "handbook": "Session 18 - GraphRAG Handbook.pdf",
+    "scope": "Assignment-specific entity-level graph retrieval; no node summaries, community reports or global map/reduce search.",
+    "browser": {
+      "checks": [
+        "Admin login and Ask form",
+        "Renekton two-hop explorer with more than 20 returned entities",
+        "Renekton to Nasus evidence heading, literal quote and source link",
+        "No horizontal overflow at 1440, 390 and 320 pixels"
+      ],
+      "errors": []
+    },
+    "quality": [
+      "Frontend ESLint passed",
+      "Changed JavaScript and Markdown formatting passed",
+      "API image built and deployed",
+      "Rendered report has 14 pages and 4 diagrams; text bounds checked"
+    ],
+    "archive": {
+      "pages": 957,
+      "chunks": 4416,
+      "nodes": 290,
+      "edges": 468,
+      "pendingAiJobs": 0
+    }
   }
 }

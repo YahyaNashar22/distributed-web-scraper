@@ -188,6 +188,14 @@ Every node and edge has source evidence via its chunk, page version, URL and sup
 
 The graph is intentionally smaller than the passage index. Its final snapshot and extraction rejection counts are recorded with the evaluation below. Twenty observed alias-pair checks are in [merge-audit.json](../eval/merge-audit.json). All twenty resolve equivalent case variants of seven statistic identities; numeric item values stay on separate edges. This is a narrow check, not proof of all champion or item identity decisions. The recorded checks were prepared through AI-assisted source review and confirmed by the project owner on December 12. They are not blind independent annotations.
 
+### Scope relative to the Session 18 handbook
+
+The cohort's _Session 18: GraphRAG Handbook_ describes a broader pipeline with node summaries, node-summary embeddings, community detection, community reports and global map/reduce search. This submission implements the assignment's entity-level GraphRAG track: fixed ontology, per-chunk validated extraction, conservative identity resolution, current evidence, PostgreSQL recursive traversal and cited answers combined with hybrid passage retrieval. It does not implement those summary/community stages or claim corpus-wide global search.
+
+The assignment requires at least two hops; answers therefore use two outgoing hops instead of the handbook's one-hop local-search example. Starting entities are matched by observed names/aliases, not node-summary vectors. Both modes use the same selected chunk profile; the 180/360-word settings are evaluated alternatives, not token limits or different graph/vector corpora. Whole rows can exceed the target. Graph passages and hybrid rankings are combined with bounded selection rather than a model reranker.
+
+The handbook's illustrative 1–10 relationship-strength field is also absent. Accepted relationships expose literal source evidence, without presenting validation as a probability of truth. Community reports and semantic node lookup would be extensions for broader questions; their indexing cost and retrieval quality would need a separate evaluation before being claimed as improvements.
+
 ### From a URL to a cited answer
 
 ```mermaid

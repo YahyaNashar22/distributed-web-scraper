@@ -628,6 +628,21 @@ Open **Graph**, search an entity name and choose a result. Set one, two or three
 
 [The ontology](../graph/ontology.md) lists the seven entity types, seven allowed relationship types and identity rules. Name normalization and a reviewed role/stat vocabulary merge aliases; fuzzy guesses are not used. Numeric item IDs keep variants separate. Selector fields supply facts already extracted in Phase 1. The model extracts supported relationships from the remaining text. Historical patch sections are excluded from current graph extraction; they remain available as passages with their heading context.
 
+### Relate this implementation to the Session 18 handbook
+
+The handbook describes both entity-level retrieval and global search over community reports. This project implements entity-level graph retrieval combined with keyword/vector passages. It does not build node summaries, node-summary embeddings, communities or community reports. A question about themes across the entire archive therefore has no global-search guarantee; the answer still uses a bounded set of passages.
+
+For `Which roles does Renekton's brother have?`, follow these steps:
+
+1. The saved Renekton passage supplies an explicit relationship to Nasus. Extraction stores that relationship with its exact supporting text.
+2. Identity rules join observed mentions of Nasus to the same Champion node. His page supplies separate HAS_ROLE edges.
+3. At question time, name/alias matching finds Renekton. Two outgoing hops reach Nasus and then his roles; their evidence retrieves the pages behind the chain.
+4. The worker combines those passages with keyword/vector results. The answer must cite retrieved text, and the returned subgraph lets you inspect the relationships it received.
+
+One hop reaches the brother; the second reaches his roles. The assignment explicitly requires at least two hops, so this differs from the handbook's one-hop example. Seeds come from names/aliases rather than similarity over node summaries. Both retrieval modes share the selected chunk profile; compact and balanced are comparison settings, not separate graph/vector corpora.
+
+The handbook's example strength score is not stored here. The UI exposes supporting passages instead; neither a valid extraction nor a literal citation is a calibrated confidence score. Keep this distinction when explaining results: evidence can be traced and still be misunderstood by the model.
+
 ### Failed AI jobs
 
 The admin indexing panel lists failed embedding, extraction and answer jobs with their reasons and a **Retry** button. Network/server failures use the same three-attempt exponential-backoff pattern as crawling. Invalid JSON, unsupported spans or incompatible graph endpoints are rejected into this durable failed-job queue. Correct the model/prompt/configuration before retrying. Rejected extraction responses and their reasons are cached in `rag_extraction_cache.rejection`. Retrying unchanged input reuses the rejection; change the relevant prompt, model or source content before expecting a new extraction call. Do not weaken validation just to remove an error count.
