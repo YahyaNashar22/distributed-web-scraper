@@ -250,6 +250,8 @@ On the admin dashboard:
 
 Retrying an old crawl may conflict with another active crawl for the same source; let the current one finish first. Retrying does not expand the original crawl's page/depth limits or clear all historical queue failures. Counts of attempts can include earlier executions.
 
+Disabled sources cannot be retried. The API returns a clear error without reopening the crawl or removing its failed-job record. If a source is disabled after work was queued, the worker records a terminal failure without fetching the page, allowing the crawl to finish instead of remaining running. This applies to the retired League Builds/MOBAFire source; its historical HTTP 403 is retained. Use one of the enabled sources for a new crawl.
+
 If a worker dies mid-task, BullMQ detects an expired lock and recovers the job. Allow roughly a minute for the demonstration. Duplicate delivery is expected and writes are idempotent. Keep PostgreSQL and Redis available and persistent.
 
 ## Terminals, logs, and service controls

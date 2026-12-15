@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import {
+  ApplicationError,
   calculateContentHash,
   normalizeUrl,
   type CrawlTaskContext,
@@ -29,11 +30,16 @@ export class PostgresCrawlTaskRepository implements ICrawlTaskRepository {
          ) AS context
          FROM crawl_tasks t JOIN crawls c ON c.id=t.crawl_id JOIN sites s ON s.id=c.site_id
          LEFT JOIN pages p ON p.site_id=s.id AND p.normalized_url=t.normalized_url
-         WHERE t.id=$1 AND t.status IN ('pending','queued','processing') AND c.status IN ('pending','running') AND s.enabled`,
+         WHERE t.id=$1 AND t.status IN ('pending','queued','processing') AND c.status IN ('pending','running')`,
         [taskId],
       );
       const context = rows[0]?.context;
       if (!context) return null;
+      if (!context.site.enabled)
+        throw new ApplicationError(
+          "FORBIDDEN",
+          "This source is disabled. The page was not fetched.",
+        );
       context.crawl.createdAt = new Date(context.crawl.createdAt);
       await client.query(
         "UPDATE crawl_tasks SET status='processing', attempts=attempts+1 WHERE id=$1",

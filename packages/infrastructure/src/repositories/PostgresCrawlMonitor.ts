@@ -50,13 +50,19 @@ export class PostgresCrawlMonitor {
         const { rows } = await client.query<{
           task_id: string;
           crawl_id: string;
+          enabled: boolean;
         }>(
-          "SELECT d.task_id,t.crawl_id FROM dead_letters d JOIN crawl_tasks t ON t.id=d.task_id JOIN crawls c ON c.id=t.crawl_id WHERE d.id=$1 AND d.retried_at IS NULL FOR UPDATE OF c",
+          "SELECT d.task_id,t.crawl_id,s.enabled FROM dead_letters d JOIN crawl_tasks t ON t.id=d.task_id JOIN crawls c ON c.id=t.crawl_id JOIN sites s ON s.id=c.site_id WHERE d.id=$1 AND d.retried_at IS NULL FOR UPDATE OF c FOR SHARE OF s",
           [id],
         );
         const row = rows[0];
         if (!row)
           throw new ApplicationError("NOT_FOUND", "Open dead letter not found");
+        if (!row.enabled)
+          throw new ApplicationError(
+            "FORBIDDEN",
+            "This source is disabled. Its jobs cannot be retried.",
+          );
         // Recheck under the crawl lock so simultaneous retries enqueue only once.
         const updated = await client.query(
           "UPDATE dead_letters SET retried_at=NOW() WHERE id=$1 AND retried_at IS NULL RETURNING id",

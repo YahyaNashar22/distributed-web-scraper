@@ -182,5 +182,55 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect((await pool.query("SELECT * FROM dead_letters")).rowCount).toBe(1);
       expect((await crawls.findById(context.crawl.id))?.status).toBe("failed");
     });
+
+    it("rejects retries for disabled sources without reopening their crawl", async () => {
+      const context = await start();
+      await tasks.fail(context.task.id, "HTTP 403", true);
+      const monitor = new PostgresCrawlMonitor(pool, transactions);
+      const deadLetter = (await monitor.deadLetters(20, 0))[0]!;
+      await pool.query("UPDATE sites SET enabled=false WHERE id=$1", [siteId]);
+
+      await expect(monitor.retry(deadLetter.id)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        message: "This source is disabled. Its jobs cannot be retried.",
+      });
+
+      expect((await crawls.findById(context.crawl.id))?.status).toBe("failed");
+      expect(await monitor.deadLetters(20, 0)).toHaveLength(1);
+      expect((await pool.query("SELECT * FROM outbox_events")).rowCount).toBe(
+        1,
+      );
+      expect(
+        (await pool.query("SELECT status FROM crawl_tasks")).rows[0].status,
+      ).toBe("failed");
+    });
+
+    it("settles queued work if its source is disabled before processing", async () => {
+      const context = await start();
+      const delivery = (await pool.query("SELECT id FROM outbox_events"))
+        .rows[0].id;
+      await pool.query("UPDATE sites SET enabled=false WHERE id=$1", [siteId]);
+
+      await expect(tasks.begin(context.task.id)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        message: "This source is disabled. The page was not fetched.",
+      });
+      // The worker records permanent application errors through the normal DLQ path.
+      await tasks.fail(
+        context.task.id,
+        "This source is disabled. The page was not fetched.",
+        true,
+        delivery,
+      );
+
+      expect((await crawls.findById(context.crawl.id))?.status).toBe("failed");
+      expect(
+        (await pool.query("SELECT * FROM document_versions")).rowCount,
+      ).toBe(0);
+      const monitor = new PostgresCrawlMonitor(pool, transactions);
+      expect((await monitor.deadLetters(20, 0))[0]?.error).toContain(
+        "disabled",
+      );
+    });
   },
 );
