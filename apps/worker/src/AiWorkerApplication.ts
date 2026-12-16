@@ -6,6 +6,7 @@ import {
 } from "bullmq";
 import { hostname } from "node:os";
 import { setTimeout } from "node:timers/promises";
+import { logJob } from "./logJob.js";
 import {
   AI_QUEUE_NAME,
   ApplicationError,
@@ -33,8 +34,19 @@ export class AiWorkerApplication {
     this._worker = new Worker<AiJobData>(
       AI_QUEUE_NAME,
       async (job) => {
+        const started = Date.now();
+        const details = {
+          taskId: job.data.taskId,
+          deliveryId: job.id,
+          attempt: job.attemptsMade + 1,
+        };
+        logJob("ai", "started", details);
         try {
           await this._process.execute(job.data.taskId);
+          logJob("ai", "finished", {
+            ...details,
+            durationMs: Date.now() - started,
+          });
         } catch (error) {
           const permanent =
             error instanceof ApplicationError && error.code !== "UNAVAILABLE";
@@ -43,6 +55,17 @@ export class AiWorkerApplication {
             error instanceof Error ? error.message : String(error),
             permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
             job.id,
+          );
+          logJob(
+            "ai",
+            permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1)
+              ? "failed"
+              : "retrying",
+            {
+              ...details,
+              error: error instanceof Error ? error.message : String(error),
+              durationMs: Date.now() - started,
+            },
           );
           if (permanent) throw new UnrecoverableError(error.message);
           throw error;
@@ -66,6 +89,7 @@ export class AiWorkerApplication {
       console.error("AI job failed:", job?.data.taskId, error.message),
     );
     await this._worker.waitUntilReady();
+    logJob("ai", "ready", { concurrency: 1 });
     let cursor: string | null = null;
     let recovered = 0;
     for (;;) {

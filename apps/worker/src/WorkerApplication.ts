@@ -14,6 +14,7 @@ import {
   type ProcessCrawlTaskUseCase,
 } from "@scraper/application";
 import type { OutboxDispatcher } from "@scraper/infrastructure";
+import { logJob } from "./logJob.js";
 
 export class WorkerApplication {
   private _worker: Worker<CrawlJobData> | undefined;
@@ -34,8 +35,20 @@ export class WorkerApplication {
     const worker = new Worker<CrawlJobData>(
       CRAWL_QUEUE_NAME,
       async (job) => {
+        const started = Date.now();
+        const details = {
+          taskId: job.data.taskId,
+          deliveryId: job.id,
+          attempt: job.attemptsMade + 1,
+        };
+        logJob("crawl", "started", details);
         try {
-          await this._process.execute(job.data.taskId);
+          const result = await this._process.execute(job.data.taskId);
+          logJob("crawl", result?.outcome ?? "ignored", {
+            ...details,
+            ...result,
+            durationMs: Date.now() - started,
+          });
         } catch (error) {
           const permanent =
             error instanceof ApplicationError && error.code !== "UNAVAILABLE";
@@ -44,6 +57,17 @@ export class WorkerApplication {
             error instanceof Error ? error.message : String(error),
             permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
             job.id,
+          );
+          logJob(
+            "crawl",
+            permanent || job.attemptsMade + 1 >= (job.opts.attempts ?? 1)
+              ? "failed"
+              : "retrying",
+            {
+              ...details,
+              error: error instanceof Error ? error.message : String(error),
+              durationMs: Date.now() - started,
+            },
           );
           if (permanent) throw new UnrecoverableError(error.message);
           throw error;
@@ -74,6 +98,7 @@ export class WorkerApplication {
     this._worker = worker;
     try {
       await worker.waitUntilReady();
+      logJob("crawl", "ready", { concurrency: this._concurrency });
       void worker.run().catch((error) => {
         console.error("Worker loop exited:", error);
         process.exitCode = 1;
@@ -116,6 +141,7 @@ export class WorkerApplication {
   }
 
   async stop(): Promise<void> {
+    logJob("crawl", "stopping", {});
     this._stopping = true;
     await this._loop;
     await this._worker?.close();

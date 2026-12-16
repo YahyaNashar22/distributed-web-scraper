@@ -11,15 +11,27 @@ export interface PageServices {
   parser: IPageParser;
 }
 
+export interface CrawlTaskResult {
+  crawlId: string;
+  url: string;
+  outcome: "completed" | "skipped";
+  httpStatus?: number;
+  reason?: string;
+}
+
 export class ProcessCrawlTaskUseCase {
   constructor(
     private readonly _tasks: ICrawlTaskRepository,
     private readonly _services: (site: ISite) => PageServices,
   ) {}
 
-  async execute(taskId: string): Promise<void> {
+  async execute(taskId: string): Promise<CrawlTaskResult | null> {
     const context = await this._tasks.begin(taskId);
-    if (!context) return;
+    if (!context) return null;
+    const details = {
+      crawlId: context.crawl.id,
+      url: context.task.normalizedUrl,
+    };
     const { fetcher, parser } = this._services(context.site);
     let result;
     try {
@@ -35,14 +47,18 @@ export class ProcessCrawlTaskUseCase {
     } catch (error) {
       if (error instanceof ApplicationError && error.code === "FORBIDDEN") {
         await this._tasks.skip(context, error.message);
-        return;
+        return { ...details, outcome: "skipped", reason: error.message };
       }
       throw error;
     }
     await this._tasks.recordFetch(context, result);
     if ([304, 404, 410].includes(result.statusCode)) {
       await this._tasks.complete(context, result, null);
-      return;
+      return {
+        ...details,
+        outcome: "completed",
+        httpStatus: result.statusCode,
+      };
     }
     if (result.statusCode === 429 || result.statusCode >= 500) {
       throw new FetchError(
@@ -57,7 +73,7 @@ export class ProcessCrawlTaskUseCase {
       );
     if (!result.html) {
       await this._tasks.skip(context, "Response is not HTML");
-      return;
+      return { ...details, outcome: "skipped", reason: "Response is not HTML" };
     }
     let document;
     try {
@@ -69,5 +85,6 @@ export class ProcessCrawlTaskUseCase {
       );
     }
     await this._tasks.complete(context, result, document);
+    return { ...details, outcome: "completed", httpStatus: result.statusCode };
   }
 }

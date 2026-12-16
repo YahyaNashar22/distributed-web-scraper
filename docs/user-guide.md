@@ -277,7 +277,7 @@ docker compose --profile demo ps -a
 docker compose --profile demo logs --tail=100 -f
 ```
 
-Ctrl+C on a **logs command** ends the log stream only. Worker logs focus on errors and lifecycle; the dashboard/database are the place to inspect successful page counts and stored results. A quiet worker is normal when there are no jobs.
+Ctrl+C on a **logs command** ends the log stream only. Workers log ready, started, completed/skipped, retrying and failed events with container identity, task/delivery IDs, attempt and elapsed time. Finished crawl tasks also show the crawl ID, URL and HTTP status or skip reason. AI jobs log their start and finish without exposing prompts, answers or model reasoning. A quiet worker is normal when there are no jobs. Use `docker compose logs --tail=0 --timestamps -f worker` to follow only new activity.
 
 Open shells inside containers when needed:
 
