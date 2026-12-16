@@ -237,6 +237,14 @@ The authenticated Ask view compares both modes and shows original URLs, quoted s
 
 ## Phase 2 evaluation
 
+### Conversation and operations extensions (December 16)
+
+The Ask view now saves account-owned conversations in PostgreSQL, with one active question per conversation. Up to six completed turns provide bounded reference context to question rewriting; prior assistant text is never accepted as source evidence. Follow-ups retrieve current passages again. An English/Spanish/automatic answer-language setting separates explanation language from the original citation quotes. The UI shows actual queued job stages and elapsed time; it displays answers after citation validation and does not expose model reasoning. Chat ownership, concurrent submissions and bounded history are covered by integration tests. Worker logs now expose task starts, outcomes, attempts and duration while preserving the four-worker deployment.
+
+The Sources view exposes the same robots and address policy used by workers, including the original robots URL, response status when recorded, matching directive, shared-cache expiry, effective rate and separate source scope/enabled checks. Unknown network results do not grant an allowance. This inspection requests robots only; terms, licensing, page access and rendering remain separate checks. Riot's English champion directory is offered as an optional configuration example after a guarded HTTP probe found 173 champion links and readable Nasus content. It does not replace the original three-source evaluation.
+
+These operational extensions and the changed rewrite/answer prompts were added after the measurements below. The tables remain the December 12 single-turn results at the recorded commit and fingerprints; they are not a new benchmark of conversational retrieval or the English-language setting.
+
 The final runs on December 12 use implementation commit `ccf1122`, the same 300 saved pages and the recorded local model weights. There are 30 questions: 10 single-fact, 6 multi-source, 8 multi-hop, 2 listing and 4 unanswerable. All expected answer quotes were checked against current indexed versions. The evaluator completed 60 balanced-mode answers and 30 compact-RAG answers without job errors. Raw outputs, query plans, citations, retrieved passages, subgraphs and fingerprints are in [balanced results](../eval/results-balanced.json) and [compact results](../eval/results-compact.json).
 
 **Recall@5** means at least one expected source URL is in the first five passages supplied for generation. **Source coverage@5** is the fraction of all expected URLs present there. Matching a related page is not a hit for the specified URL. **Correctness** below is the local model judge's decision against the expected answer/evidence; the source audit demonstrates that this judge can be wrong. **Correct refusals** use the API's explicit `refused` flag on the four unanswerable questions.

@@ -909,5 +909,61 @@
       "edges": 468,
       "pendingAiJobs": 0
     }
+  },
+  "conversationAndSourceReview": {
+    "checkedAt": "2026-12-16T08:03:36.445Z",
+    "codeCommit": "19099f9",
+    "tests": {
+      "passed": 102,
+      "files": 21,
+      "postgresAndRedisIntegration": true
+    },
+    "browser": {
+      "checkedAt": "2026-12-16T07:57:53.341Z",
+      "englishAnswers": [
+        ["ANSWER", "Renekton's brother is Nasus. [1]"],
+        ["ANSWER", "Nasus has the roles Fighter and Tank. [1]"]
+      ],
+      "resolvedQuestion": "Which roles does Nasus have?",
+      "stages": ["queued", "rewriting", "answering", "completed"],
+      "reloadPreserved": true,
+      "ownerIsolation": true,
+      "privateAddressBlocked": true,
+      "clientHistoryRejected": true,
+      "widths": [1440, 390, 320],
+      "javascriptErrors": []
+    },
+    "restoredConversationSettings": true,
+    "models": [
+      {
+        "name": "qwen3-embedding:0.6b",
+        "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
+      },
+      {
+        "name": "qwen3.5:4b",
+        "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04"
+      }
+    ],
+    "workerCount": 4,
+    "workerLogs": {
+      "ready": true,
+      "started": true,
+      "completed": true,
+      "localCrawl": "fc78eb75-3def-42ab-a266-000c6f002272",
+      "httpStatus": 200
+    },
+    "englishSource": {
+      "url": "https://www.leagueoflegends.com/en-us/champions/",
+      "robotsDecision": "allowed",
+      "robotsHttpStatus": 200,
+      "matchedRule": "Allow: /",
+      "directoryChampionLinks": 173,
+      "profileProbe": "https://www.leagueoflegends.com/en-us/champions/nasus/",
+      "profileStatus": 200,
+      "staticHtml": true,
+      "registeredAutomatically": false
+    },
+    "baselineEvaluationDate": "2026-12-12",
+    "baselineResultsUnchanged": true
   }
 }
