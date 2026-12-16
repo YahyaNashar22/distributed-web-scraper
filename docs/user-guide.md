@@ -648,6 +648,8 @@ The citation check also drops a claim when it contains numerical tokens absent f
 
 Open **Graph**, search an entity name and choose a result. Set one, two or three hops and an optional source filter. Click a relationship line or its text button to see the supporting source/version and passage. The bounded diagram shows up to 20 entities and 30 relationships; the accompanying list includes the returned relationships. Colours distinguish entity types. The graph attached to an answer contains the facts/evidence supplied for that answer, which may be smaller than the general neighborhood.
 
+Both graph views display known Spanish roles, statistics, regions, champion names and relationship labels in English. Search accepts the full English display name or the original name. This is a reviewed display vocabulary, not another model call; unrecognized names retain their source spelling. Stored names, entity identities and supporting quotes are unchanged. Quotes keep their original language so you can verify them against the saved page. Existing graphs receive these labels without re-indexing.
+
 [The ontology](../graph/ontology.md) lists the seven entity types, seven allowed relationship types and identity rules. Name normalization and a reviewed role/stat vocabulary merge aliases; fuzzy guesses are not used. Numeric item IDs keep variants separate. Selector fields supply facts already extracted in Phase 1. The model extracts supported relationships from the remaining text. Historical patch sections are excluded from current graph extraction; they remain available as passages with their heading context.
 
 ### Relate this implementation to the Session 18 handbook

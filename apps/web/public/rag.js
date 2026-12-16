@@ -1,18 +1,6 @@
+import { edgeLabel, entityLabel, graphSearchTerms } from "./graphLabels.js";
+
 export function createRagUI({ api, el, link, table, notice, getUser }) {
-  const edgeLabel = (edge) =>
-    ({
-      HAS_ABILITY: "has ability",
-      HAS_ROLE: "has role",
-      BUILDS_FROM: "builds from",
-      GRANTS_STAT: "grants",
-      HAS_EFFECT: "has effect",
-      FROM_REGION: "comes from",
-      RELATED_TO: edge.properties.relationship || "is related to",
-    })[edge.type] ?? edge.type;
-  const entityLabel = (node) =>
-    node.type === "Item"
-      ? `${node.name} (${node.key.split(":")[1].replace(/^id /, "item #")})`
-      : node.name;
   const $ = (selector) => document.querySelector(selector);
   let requestId;
   let statusBusy = false;
@@ -186,7 +174,9 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     const edges = graph.edges
       .filter((edge) => ids.has(edge.source) && ids.has(edge.target))
       .slice(0, 30);
-    const names = new Map(graph.nodes.map((node) => [node.id, node.name]));
+    const names = new Map(
+      graph.nodes.map((node) => [node.id, entityLabel(node)]),
+    );
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 900 600");
@@ -220,6 +210,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       for (const item of edge.evidence)
         evidence.append(
           sourceLink(`Source · version ${item.version}`, item.sourceUrl),
+          el("small", "Supporting quote (original language)"),
           el("blockquote", item.span),
         );
     };
@@ -263,10 +254,10 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       label.setAttribute("x", String(pos.x));
       label.setAttribute("y", String(pos.y + 43));
       label.setAttribute("text-anchor", "middle");
-      label.textContent =
-        node.name.length > 27 ? `${node.name.slice(0, 24)}…` : node.name;
+      const name = names.get(node.id);
+      label.textContent = name.length > 27 ? `${name.slice(0, 24)}…` : name;
       const title = document.createElementNS(ns, "title");
-      title.textContent = `${node.name} (${node.type})`;
+      title.textContent = `${name} (${node.type})`;
       circle.append(title);
       svg.append(circle, label);
     }
@@ -282,7 +273,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     for (const edge of graph.edges) {
       const node = el(
         "button",
-        `${graph.nodes.find((node) => node.id === edge.source)?.name ?? "Entity"} — ${edgeLabel(edge)} — ${graph.nodes.find((node) => node.id === edge.target)?.name ?? "Entity"}`,
+        `${names.get(edge.source) ?? "Entity"} — ${edgeLabel(edge)} — ${names.get(edge.target) ?? "Entity"}`,
       );
       node.type = "button";
       node.addEventListener("click", () => showEvidence(edge));
@@ -557,9 +548,14 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       ? `&siteId=${encodeURIComponent(fields.siteId)}`
       : "";
     try {
-      const matches = await api(
-        `/graph/nodes?q=${encodeURIComponent(fields.q)}${site}`,
+      const results = await Promise.all(
+        graphSearchTerms(fields.q).map((query) =>
+          api(`/graph/nodes?q=${encodeURIComponent(query)}${site}`),
+        ),
       );
+      const matches = [
+        ...new Map(results.flat().map((node) => [node.id, node])).values(),
+      ];
       $("#graph-matches").replaceChildren();
       $("#graph-result").replaceChildren();
       if (!matches.length) {
