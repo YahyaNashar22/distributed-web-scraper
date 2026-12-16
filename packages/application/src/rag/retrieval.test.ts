@@ -68,6 +68,49 @@ it("removes unobserved chunk citations and unsupported quotes, refusing an uncit
     ).answer,
   ).toBe(REFUSAL);
 });
+it.each([
+  ["It costs 300 gold.", "Recipe: Boots + 600 = 900."],
+  [
+    "The combine cost increased from 600 to 1300.",
+    "Combine cost increased 700 from 600.",
+  ],
+  [
+    "In V14.15, slow resistance became 25%.",
+    "V14.1: Slow resist increased to 40% from 25%.",
+  ],
+  ["It grants -10 damage.", "It grants +10 damage."],
+])(
+  "drops a claim with numerical values absent from its real quote: %s",
+  (text, quote) => {
+    const result = groundAnswer(
+      { claims: [{ text, citations: [{ chunkId: "a", quote }] }] },
+      [{ ...chunk("a"), text: quote, score: 1 }],
+      { nodes: [], edges: [], truncated: false },
+    );
+    expect(result.answer).toBe(REFUSAL);
+    expect(result.citations).toEqual([]);
+  },
+);
+it("keeps quoted amounts, percentages and combined evidence without orphaning citations", () => {
+  const text = "It costs 1000 gold and grants +4% movement speed.";
+  const result = groundAnswer(
+    {
+      claims: [
+        {
+          text: "It costs 1,000 gold and grants 4% movement speed.",
+          citations: [
+            { chunkId: "a", quote: "costs 1000 gold" },
+            { chunkId: "a", quote: "grants +4% movement speed" },
+          ],
+        },
+      ],
+    },
+    [{ ...chunk("a"), text, score: 1 }],
+    { nodes: [], edges: [], truncated: false },
+  );
+  expect(result.refused).toBe(false);
+  expect(result.citations).toHaveLength(2);
+});
 it("rejects unknown relations, incompatible endpoints and invented evidence", () => {
   const nodes = [
     {

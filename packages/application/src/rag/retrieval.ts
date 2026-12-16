@@ -29,6 +29,13 @@ export function reciprocalRankFusion(
 }
 
 export const REFUSAL = "I don't know based on the provided information.";
+// A conservative consistency check, not a proof that the quote entails the claim.
+const numericTokens = (text: string) =>
+  (
+    text
+      .replace(/,(?=\d{3}(?:\D|$))/g, "")
+      .match(/[+-]?\d+(?:[.,]\d+)*(?:\s*%)?/g) ?? []
+  ).map((token) => token.replace(/^\+/, "").replace(/\s/g, ""));
 export function fuseQueries(lists: RetrievedChunk[][]): RetrievedChunk[] {
   const combined = new Map<string, RetrievedChunk>();
   for (const list of lists)
@@ -71,16 +78,20 @@ export function groundAnswer(
   const citations: CitedAnswer["citations"] = [];
   const claims: string[] = [];
   for (const claim of value.claims) {
-    const numbers: number[] = [];
-    for (const reference of claim.citations) {
+    const references = claim.citations.flatMap((reference) => {
       const chunk = sources.get(reference.chunkId);
       const quote = reference.quote.replace(/\s+/g, " ").trim();
-      if (
-        !chunk ||
-        !quote.length ||
-        !chunk.text.replace(/\s+/g, " ").includes(quote)
-      )
-        continue;
+      return chunk && quote && chunk.text.replace(/\s+/g, " ").includes(quote)
+        ? [{ chunk, quote }]
+        : [];
+    });
+    const quotedNumbers = new Set(
+      references.flatMap(({ quote }) => numericTokens(quote)),
+    );
+    if (numericTokens(claim.text).some((token) => !quotedNumbers.has(token)))
+      continue;
+    const numbers: number[] = [];
+    for (const { chunk, quote } of references) {
       const sourceText = chunk.text.replace(/\s+/g, " ");
       const match = sourceText.indexOf(quote);
       const snippet =
