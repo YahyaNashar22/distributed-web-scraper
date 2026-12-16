@@ -44,6 +44,7 @@ export class PostgresRagJobs implements IRagJobs {
       pageIds?: string[] | undefined;
       siteId?: string | undefined;
       limit: number;
+      missingOnly?: boolean;
     },
     userId: string,
   ) {
@@ -52,8 +53,15 @@ export class PostgresRagJobs implements IRagJobs {
         `SELECT p.id FROM pages p JOIN sites s ON s.id=p.site_id
          WHERE p.current_version>0 AND p.removed_at IS NULL AND s.enabled
          AND ($1::uuid IS NULL OR p.site_id=$1) AND ($2::uuid[] IS NULL OR p.id=ANY($2))
+         AND (NOT $4 OR NOT EXISTS(SELECT 1 FROM rag_indexes i JOIN document_versions v ON v.id=i.version_id WHERE i.page_id=p.id AND i.profile=$5 AND v.version=p.current_version))
          ORDER BY p.id LIMIT $3`,
-        [input.siteId ?? null, input.pageIds ?? null, input.limit],
+        [
+          input.siteId ?? null,
+          input.pageIds ?? null,
+          input.limit,
+          input.missingOnly ?? false,
+          input.profile,
+        ],
       );
       for (const row of rows)
         await client.query(
@@ -200,6 +208,24 @@ export class PostgresRagJobs implements IRagJobs {
       [id, userId, admin],
     );
     return rows[0] ?? null;
+  }
+  async coverage(profile: ChunkProfile) {
+    return (
+      await this._pool.query(
+        `WITH inventory AS (
+          SELECT p.id,p.site_id,count(c.id) AS chunks,count(c.embedding_model) AS embedded
+          FROM pages p JOIN document_versions v ON v.page_id=p.id AND v.version=p.current_version
+          LEFT JOIN rag_chunks c ON c.version_id=v.id AND c.profile=$1
+          WHERE p.removed_at IS NULL GROUP BY p.id
+        )
+        SELECT s.id,s.name,count(i.id)::int AS saved,
+          count(i.id) FILTER(WHERE i.chunks>0)::int AS indexed,
+          count(i.id) FILTER(WHERE i.chunks>0 AND i.embedded=i.chunks)::int AS ready
+        FROM sites s LEFT JOIN inventory i ON i.site_id=s.id
+        GROUP BY s.id ORDER BY s.name`,
+        [profile],
+      )
+    ).rows;
   }
   async status() {
     const [jobs, chunks, graph, usage, failures] = await Promise.all([

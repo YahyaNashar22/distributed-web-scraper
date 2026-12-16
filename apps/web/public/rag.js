@@ -20,6 +20,28 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
   let chatOwner;
   let chatLoaded = false;
   let selection = 0;
+  let coverage = [];
+  let coverageRequest = 0;
+  function showScope() {
+    const form = $("#ask-form");
+    const siteId = form.elements.siteId.value;
+    const rows = coverage.filter((site) => !siteId || site.id === siteId);
+    const total = (key) => rows.reduce((sum, site) => sum + site[key], 0);
+    const scope = siteId
+      ? `Only ${form.elements.siteId.selectedOptions[0].textContent}. Other websites are excluded.`
+      : "Searching all indexed sources.";
+    $("#chat-scope").textContent =
+      `${scope} ${total("ready")} of ${total("saved")} saved pages ready for ${form.elements.profile.value} search. Crawled pages must be indexed before chat can use them.`;
+    $("#search-all-sources").hidden = !siteId;
+  }
+  async function loadCoverage() {
+    const current = ++coverageRequest;
+    const profile = $("#ask-form").elements.profile.value;
+    const rows = await api(`/rag/coverage?profile=${profile}`);
+    if (current !== coverageRequest) return;
+    coverage = rows;
+    showScope();
+  }
   const stages = {
     queued: "Waiting for a worker",
     preparing: "Preparing the models",
@@ -70,7 +92,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     }
     return list;
   }
-  function renderAnswer(answer, root) {
+  function renderAnswer(answer, root, siteId) {
     const card = el(
       "article",
       "",
@@ -79,6 +101,24 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     card.append(
       el("p", answer.refused ? "NO VERIFIED ANSWER" : "ANSWER", "eyebrow"),
     );
+    if (siteId) {
+      const site = coverage.find((site) => site.id === siteId);
+      card.append(
+        el(
+          "p",
+          `Source filter: ${site?.name ?? "one website"}. Other sources were excluded.`,
+          "muted",
+        ),
+      );
+    }
+    if (answer.refused)
+      card.append(
+        el(
+          "p",
+          "The indexed passages did not support an answer. Check the source filter and page coverage below; adding a website does not index it automatically.",
+          "muted",
+        ),
+      );
     for (const paragraph of answer.answer.split(/\n\n/)) {
       const node = el("p");
       for (const part of paragraph.split(/(\[\d+\])/)) {
@@ -368,7 +408,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
         $("#answer-status").textContent = message;
       });
       if (answer && requestId === job.id) {
-        renderAnswer(answer, target);
+        renderAnswer(answer, target, job.siteId);
         $("#answer-status").textContent =
           "Answer saved. Ask a follow-up or open its sources.";
         await conversationList();
@@ -398,7 +438,8 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       userMessage(turn.question);
       const reply = el("div", "", "chat-reply");
       $("#answer-result").append(reply);
-      if (turn.status === "completed") renderAnswer(turn.result, reply);
+      if (turn.status === "completed")
+        renderAnswer(turn.result, reply, turn.siteId);
       else if (turn.status === "failed")
         reply.append(el("p", turn.error, "chat-error"));
       else pending = { turn, reply };
@@ -411,10 +452,15 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       form.elements.siteId.value = last.siteId ?? "";
       form.elements.language.value = last.language ?? "en";
     }
+    await loadCoverage();
     await conversationList();
     if (pending)
       void watch(
-        { id: pending.turn.id, statusUrl: `/rag/jobs/${pending.turn.id}` },
+        {
+          id: pending.turn.id,
+          statusUrl: `/rag/jobs/${pending.turn.id}`,
+          siteId: pending.turn.siteId,
+        },
         pending.reply,
       );
   }
@@ -428,8 +474,19 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     $("#chat-empty").hidden = false;
     setBusy(false);
     $("#question").value = "";
+    $("#ask-form").elements.siteId.value = "";
+    showScope();
     $("#question").focus();
     conversationList().catch((error) => notice(error.message));
+  });
+  $("#ask-form").elements.siteId.addEventListener("change", showScope);
+  $("#ask-form").elements.profile.addEventListener("change", () =>
+    loadCoverage().catch((error) => notice(error.message)),
+  );
+  $("#search-all-sources").addEventListener("click", () => {
+    $("#ask-form").elements.siteId.value = "";
+    showScope();
+    $("#question").focus();
   });
   document.querySelectorAll("[data-question]").forEach((button) =>
     button.addEventListener("click", () => {
@@ -465,7 +522,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       const target = el("div", "", "chat-reply");
       $("#answer-result").append(target);
       await conversationList();
-      await watch(job, target);
+      await watch({ ...job, siteId: fields.siteId }, target);
     } catch (error) {
       notice(error.message);
       setBusy(false);
@@ -480,6 +537,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
         profile: fields.profile,
         limit: Number(fields.limit),
         graph: form.elements.graph.checked,
+        missingOnly: form.elements.missingOnly.checked,
         ...(fields.siteId ? { siteId: fields.siteId } : {}),
       });
       notice(
@@ -537,8 +595,10 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     }
   });
   setInterval(() => {
-    if (getUser() && !$("#ask-view").hidden && !document.hidden)
+    if (getUser() && !$("#ask-view").hidden && !document.hidden) {
       status().catch((error) => notice(error.message));
+      loadCoverage().catch((error) => notice(error.message));
+    }
   }, 5000);
   return {
     async load() {
@@ -563,6 +623,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
         }
       }
       await status();
+      await loadCoverage();
     },
     setSources(sites) {
       for (const selector of ["#ask-form", "#index-form", "#graph-form"]) {
@@ -579,6 +640,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
         }
         select.value = previous;
       }
+      showScope();
     },
   };
 }

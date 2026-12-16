@@ -176,6 +176,7 @@ export interface IRagIndex {
     model: string,
     profile: ChunkProfile,
     siteId?: string,
+    includeHistory?: boolean,
   ): Promise<RetrievedChunk[]>;
   evidenceChunks(ids: string[], siteId?: string): Promise<StoredChunk[]>;
 }

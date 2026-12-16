@@ -103,6 +103,9 @@ export function createRagRouter(
   router.get("/rag/status", auth.require("admin"), async (_req, res) =>
     res.json(await jobs.status()),
   );
+  router.get("/rag/coverage", async (req, res) =>
+    res.json(await jobs.coverage(profile.parse(req.query.profile))),
+  );
   router.post("/rag/index", auth.require("admin"), async (req, res) => {
     const input = z
       .object({
@@ -111,6 +114,7 @@ export function createRagRouter(
         siteId: z.uuid().optional(),
         pageIds: z.array(z.uuid()).min(1).max(2000).optional(),
         limit: z.number().int().min(1).max(2000).default(50),
+        missingOnly: z.boolean().default(false),
       })
       .strict()
       .parse(req.body);

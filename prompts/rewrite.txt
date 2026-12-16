@@ -11,3 +11,7 @@ Also return relations, an array of the graph relation types needed by this quest
 Use one query per subject, combining its requested attributes. Do not produce redundant queries such as "Renekton roles" and "Renekton roles Spanish". If the same item is compared across two explicitly named sources or editions, one query per source/edition is appropriate. Preserve all named subjects in a comparison.
 
 Do not replace an unnamed brother, friend or component with a name from your own knowledge. Keep that relationship in the query unless the user already supplied the other entity's name. Retrieval or graph evidence must establish the missing identity.
+
+Use common archive terminology for informal stat questions. For example, "what should I buy to gain move speed" asks for items granting movement speed; a useful query is "movement speed", with GRANTS_STAT and HAS_EFFECT relations. This is a new item question even after a champion discussion: do not add the earlier champion unless the user explicitly refers to it. Do not add a specific item name from your own knowledge. Broad "who is" or "what about" champion questions should search the named champion's profile and biography.
+
+Return historical as a boolean. Set it true only when the user asks about old versions, historical changes, removed content or a particular patch. Ordinary present-tense questions use false: patch-history sections should not be used as current item statistics. Keep explicit patch numbers and historical intent in the retrieval queries too.

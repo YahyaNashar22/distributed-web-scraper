@@ -247,6 +247,7 @@ export class ProcessAiJob {
         resolvedQuestion: payload.history?.length
           ? z.string().min(2).max(600)
           : z.string().min(2).max(600).optional(),
+        historical: z.boolean().default(false),
         queries: z
           .array(
             z
@@ -320,6 +321,7 @@ export class ProcessAiJob {
           identity.embedding,
           payload.profile,
           payload.siteId ?? query.siteId ?? undefined,
+          plan.historical,
         ),
       ),
     );
@@ -351,7 +353,15 @@ export class ProcessAiJob {
     const reserved = Math.min(queries.length * 2, 6);
     const candidates: RetrievedChunk[] = [
       ...retrieved.slice(0, reserved),
-      ...graphChunks.map((chunk) => ({ ...chunk, score: 0 })),
+      ...graphChunks
+        .filter(
+          (chunk) =>
+            plan.historical ||
+            !chunk.headingPath.some((heading) =>
+              /^(patch|version) history$/i.test(heading),
+            ),
+        )
+        .map((chunk) => ({ ...chunk, score: 0 })),
       ...retrieved.slice(reserved),
     ];
     const selected: RetrievedChunk[] = [];
@@ -379,7 +389,11 @@ export class ProcessAiJob {
     );
     subgraph.nodes = subgraph.nodes.filter((node) => nodeIds.has(node.id));
     if (!selected.length)
-      return groundAnswer({ claims: [] }, selected, subgraph);
+      return {
+        resolvedQuestion: question,
+        queries,
+        ...groundAnswer({ claims: [] }, selected, subgraph),
+      };
     const graphNames = new Map(
       subgraph.nodes.map((node) => [node.id, node.name]),
     );

@@ -136,6 +136,138 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       ).toHaveLength(1);
       expect(await index.chunk(chunk.id)).toBeNull();
     });
+    it("matches keywords inside each passage and keeps patch history opt-in", async () => {
+      const page = (await index.page(pageId))!;
+      await index.replaceChunks(
+        page,
+        "balanced",
+        [
+          {
+            ordinal: 0,
+            text: "Renekton is Nasus's brother.",
+            headingPath: [],
+            contentHash: "a".repeat(64),
+            wordCount: 5,
+          },
+          {
+            ordinal: 1,
+            text: "Unrelated passage about armor.",
+            headingPath: ["Statistics"],
+            contentHash: "b".repeat(64),
+            wordCount: 4,
+          },
+          {
+            ordinal: 2,
+            text: "Renekton had different statistics in patch V1.0.",
+            headingPath: ["Patch History"],
+            contentHash: "c".repeat(64),
+            wordCount: 8,
+          },
+        ],
+        false,
+      );
+      for (const row of (
+        await pool.query("SELECT id FROM rag_chunks ORDER BY ordinal")
+      ).rows)
+        await index.saveEmbedding(
+          (await index.chunk(row.id))!,
+          "model-a",
+          vector,
+          false,
+        );
+      const distant = [0, 1, ...Array<number>(1022).fill(0)];
+      const keyword = await index.retrieve(
+        "Renekton",
+        distant,
+        "model-a",
+        "balanced",
+      );
+      expect(keyword.map((chunk) => chunk.text)).toEqual([
+        "Renekton is Nasus's brother.",
+      ]);
+      const ordinary = await index.retrieve(
+        "Renekton",
+        vector,
+        "model-a",
+        "balanced",
+      );
+      expect(ordinary).toHaveLength(2);
+      expect(
+        ordinary.every((chunk) => !chunk.headingPath.includes("Patch History")),
+      ).toBe(true);
+      const historical = await index.retrieve(
+        "Renekton",
+        vector,
+        "model-a",
+        "balanced",
+        undefined,
+        true,
+      );
+      expect(historical).toHaveLength(3);
+    });
+    it("reports current searchable coverage separately from saved and pending pages", async () => {
+      expect(
+        (await jobs.coverage("balanced")).find((site) => site.id === siteId),
+      ).toMatchObject({ saved: 1, indexed: 0, ready: 0 });
+      const page = (await index.page(pageId))!;
+      await index.replaceChunks(
+        page,
+        "balanced",
+        chunkDocument(document),
+        false,
+      );
+      expect(
+        (await jobs.coverage("balanced")).find((site) => site.id === siteId),
+      ).toMatchObject({ saved: 1, indexed: 1, ready: 0 });
+      const chunk = (await index.chunk(
+        (await pool.query("SELECT id FROM rag_chunks LIMIT 1")).rows[0].id,
+      ))!;
+      await index.saveEmbedding(chunk, "model-a", vector, false);
+      expect(
+        (await jobs.coverage("balanced")).find((site) => site.id === siteId),
+      ).toMatchObject({ saved: 1, indexed: 1, ready: 1 });
+      expect(
+        (await jobs.coverage("compact")).find((site) => site.id === siteId),
+      ).toMatchObject({ saved: 1, indexed: 0, ready: 0 });
+      await pool.query("UPDATE pages SET removed_at=NOW() WHERE id=$1", [
+        pageId,
+      ]);
+      expect(
+        (await jobs.coverage("balanced")).find((site) => site.id === siteId),
+      ).toMatchObject({ saved: 0, indexed: 0, ready: 0 });
+    });
+    it("fills missing pages without repeatedly selecting the already indexed sample", async () => {
+      const userId = (
+        await pool.query(
+          "INSERT INTO users(email,password_hash,role) VALUES('index@test.invalid','unused','admin') RETURNING id",
+        )
+      ).rows[0].id;
+      const request = {
+        profile: "balanced" as const,
+        graph: false,
+        limit: 50,
+        missingOnly: true,
+      };
+      expect((await jobs.schedule(request, userId)).scheduled).toBe(1);
+      await prepare();
+      expect((await jobs.schedule(request, userId)).scheduled).toBe(0);
+      expect(
+        (await jobs.schedule({ ...request, profile: "compact" }, userId))
+          .scheduled,
+      ).toBe(1);
+      expect(
+        (await jobs.schedule({ ...request, missingOnly: false }, userId))
+          .scheduled,
+      ).toBe(1);
+      await pool.query(
+        "INSERT INTO document_versions(page_id,version,title,content_blocks,plain_text,content_hash,crawled_at) VALUES($1,2,'Changed','[]','Changed','newhash',NOW())",
+        [pageId],
+      );
+      await pool.query("UPDATE pages SET current_version=2 WHERE id=$1", [
+        pageId,
+      ]);
+      expect((await jobs.schedule(request, userId)).scheduled).toBe(1);
+    });
     it("traverses two supported hops, respects site filters and removes unsupported edges", async () => {
       const chunk = await prepare();
       const extraction: GraphExtraction = {

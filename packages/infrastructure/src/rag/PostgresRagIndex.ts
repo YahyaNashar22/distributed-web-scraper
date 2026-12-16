@@ -178,19 +178,22 @@ export class PostgresRagIndex implements IRagIndex {
     model: string,
     profile: ChunkProfile,
     siteId?: string,
+    includeHistory = false,
   ) {
     const [keywords, semantic] = await Promise.all([
       this._pool.query<StoredChunk>(
         `SELECT ${chunkFields} ${currentChunks}
         WHERE c.profile=$2 AND ($3::uuid IS NULL OR p.site_id=$3) AND c.embedding_model=$4
-        AND (c.search_vector @@ websearch_to_tsquery('simple',$1) OR v.search_vector @@ websearch_to_tsquery('english',$1))
-        ORDER BY ts_rank(c.search_vector,websearch_to_tsquery('simple',$1)) DESC,c.id LIMIT 20`,
-        [question, profile, siteId ?? null, model],
+        AND ($5 OR c.heading_path::text !~* '"(patch|version) history"')
+        AND (c.search_vector @@ websearch_to_tsquery('simple',$1) OR to_tsvector('english',c.text) @@ websearch_to_tsquery('english',$1))
+        ORDER BY GREATEST(ts_rank(c.search_vector,websearch_to_tsquery('simple',$1)),ts_rank(to_tsvector('english',c.text),websearch_to_tsquery('english',$1))) DESC,c.id LIMIT 20`,
+        [question, profile, siteId ?? null, model, includeHistory],
       ),
       this._pool.query<StoredChunk & { distance: number }>(
         `SELECT ${chunkFields},ec.embedding OPERATOR(public.<=>) $1::public.vector AS distance ${currentChunks}
         JOIN rag_embedding_cache ec ON ec.content_hash=c.content_hash AND ec.model=c.embedding_model
         WHERE c.embedding_model=$2 AND c.profile=$3 AND ($4::uuid IS NULL OR p.site_id=$4)
+        AND ($6 OR c.heading_path::text !~* '"(patch|version) history"')
         AND ec.embedding OPERATOR(public.<=>) $1::public.vector < $5
         ORDER BY ec.embedding OPERATOR(public.<=>) $1::public.vector,c.id LIMIT 20`,
         [
@@ -199,6 +202,7 @@ export class PostgresRagIndex implements IRagIndex {
           profile,
           siteId ?? null,
           this._maxDistance,
+          includeHistory,
         ],
       ),
     ]);

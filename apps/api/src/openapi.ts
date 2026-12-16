@@ -146,6 +146,23 @@ export const openapi = {
         },
       },
     },
+    "/rag/coverage": {
+      get: {
+        summary: "Saved, indexed and search-ready page counts per source",
+        parameters: [
+          {
+            name: "profile",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: ["compact", "balanced"],
+              default: "balanced",
+            },
+          },
+        ],
+        responses: response,
+      },
+    },
     "/rag/status": {
       get: {
         summary: "Admin: indexing, graph, model tokens, cost and failed jobs",
@@ -167,6 +184,7 @@ export const openapi = {
               default: "balanced",
             },
             graph: { type: "boolean", default: true },
+            missingOnly: { type: "boolean", default: false },
           },
         }),
         responses: {

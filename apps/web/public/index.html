@@ -654,6 +654,15 @@
                   follows relationships across pages. Enter sends; Shift+Enter
                   adds a line. Answers may take a minute on local models.
                 </p>
+                <p id="chat-scope" class="callout" role="status"></p>
+                <button
+                  id="search-all-sources"
+                  type="button"
+                  class="button-quiet"
+                  hidden
+                >
+                  Search all sources on my next question
+                </button>
               </form>
             </div>
           </div>
@@ -682,6 +691,9 @@
                   <option value="balanced">Balanced</option>
                   <option value="compact">Compact</option>
                 </select></label
+              ><label class="check-label"
+                ><input name="missingOnly" type="checkbox" checked />Only pages
+                not indexed yet</label
               ><label class="check-label"
                 ><input name="graph" type="checkbox" checked />Extract
                 graph</label

@@ -26,6 +26,7 @@ console.log(
     profile,
     limit,
     graph: !process.argv.includes("--no-graph"),
+    missingOnly: process.argv.includes("--missing"),
     ...(pageIds ? { pageIds } : {}),
     ...(value("site") ? { siteId: value("site") } : {}),
   }),
