@@ -965,5 +965,193 @@
     },
     "baselineEvaluationDate": "2026-12-12",
     "baselineResultsUnchanged": true
+  },
+  "retrievalQualityReview": {
+    "checkedAt": "2026-12-16T10:48:55.899Z",
+    "codeCommit": "fe49495",
+    "buildCommit": "af611f5",
+    "tests": {
+      "passed": 110,
+      "files": 21,
+      "postgresAndRedisIntegration": true,
+      "lint": true,
+      "typecheck": true
+    },
+    "ci": "https://github.com/YahyaNashar22/distributed-web-scraper/actions/runs/49776995946",
+    "browser": {
+      "sourceRestrictionVisible": true,
+      "clearFilterControl": true,
+      "newChatAllSources": true,
+      "missingOnlyDefault": true,
+      "widths": [1440, 390, 320],
+      "javascriptErrors": []
+    },
+    "workerCount": 4,
+    "numericalMismatchRejectedInContainer": true,
+    "runtimePackaging": "API built with cached production npm ci. Worker reused its existing local browser/dependency image with the current compiled workspace packages and prompts; no dependency manifests changed.",
+    "coverage": [
+      {
+        "id": "a8d1181d-ad33-46cb-890e-1396006c4490",
+        "name": "League Builds",
+        "saved": 0,
+        "indexed": 0,
+        "ready": 0
+      },
+      {
+        "id": "76f8f121-840c-43d4-a3eb-863fcd1a0a53",
+        "name": "League Items",
+        "saved": 133,
+        "indexed": 100,
+        "ready": 100
+      },
+      {
+        "id": "8361e315-6e2b-446a-a2eb-cfe82398aea5",
+        "name": "League Items 2",
+        "saved": 97,
+        "indexed": 0,
+        "ready": 0
+      },
+      {
+        "id": "50a33858-e6cf-4da0-b5aa-41abf518d2b7",
+        "name": "League of Data Base items",
+        "saved": 620,
+        "indexed": 620,
+        "ready": 620
+      },
+      {
+        "id": "d8104051-5faa-45dc-a8e9-a331ef9d051b",
+        "name": "Local static League fixtures",
+        "saved": 1,
+        "indexed": 0,
+        "ready": 0
+      },
+      {
+        "id": "e6fc3872-cdeb-4da6-8e8c-b28e829e2512",
+        "name": "Summoner Encyclopedia champions (Spanish)",
+        "saved": 123,
+        "indexed": 123,
+        "ready": 123
+      }
+    ],
+    "graphAtCheck": {
+      "nodes": 453,
+      "edges": 755,
+      "evidence": 2343
+    },
+    "backgroundJobsAtCheck": [
+      {
+        "kind": "extract",
+        "status": "pending",
+        "count": 3298
+      },
+      {
+        "kind": "extract",
+        "status": "processing",
+        "count": 4
+      }
+    ],
+    "examples": [
+      {
+        "question": "what about aatrox",
+        "answer": "Aatrox is a Fighter. [1]\n\nAatrox is known as la Espada Darkin. [2]",
+        "refused": false,
+        "queries": [
+          {
+            "text": "Aatrox profile",
+            "siteId": null
+          }
+        ],
+        "passages": 10,
+        "patchHistory": false,
+        "citations": [
+          {
+            "url": "https://lol-encyclopedia.vercel.app/champions/Aatrox",
+            "quote": "\"role\":\"Peleador\""
+          },
+          {
+            "url": "https://lol-encyclopedia.vercel.app/champions/Aatrox",
+            "quote": "\"subtitle\":\"la Espada Darkin\""
+          }
+        ]
+      },
+      {
+        "question": "How much movement speed do Boots grant?",
+        "answer": "Boots of Swiftness grants +55 movement speed. [1]\n\nSlightly Magical Boots grants +25 movement speed. [2]",
+        "refused": false,
+        "queries": [
+          {
+            "text": "Boots movement speed",
+            "siteId": null
+          }
+        ],
+        "passages": 10,
+        "patchHistory": false,
+        "citations": [
+          {
+            "url": "https://wiki.leagueoflegends.com/en-us/Boots_of_Swiftness",
+            "quote": "\"stats\":\"+55 movement speed\""
+          },
+          {
+            "url": "https://wiki.leagueoflegends.com/en-us/Slightly_Magical_Boots",
+            "quote": "\"stats\":\"+25 movement speed\""
+          }
+        ]
+      },
+      {
+        "question": "what should i buy to gain move speed",
+        "answer": "Boots of Swiftness grants the most bonus movement speed among all Boots items. [1]\n\nBoots of Swiftness is effective both when chasing enemies down or running away from them. [2]\n\nIf a champion with 335 base movement speed purchases Boots of Swiftness, they will have a total of 390 movement speed. [3]",
+        "refused": false,
+        "queries": [
+          {
+            "text": "movement speed",
+            "siteId": null
+          }
+        ],
+        "passages": 4,
+        "patchHistory": false,
+        "citations": [
+          {
+            "url": "https://wiki.leagueoflegends.com/en-us/Boots_of_Swiftness",
+            "quote": "Among all Boots items, Boots of Swiftness grants the most bonus movement speed."
+          },
+          {
+            "url": "https://wiki.leagueoflegends.com/en-us/Boots_of_Swiftness",
+            "quote": "Boots of Swiftness is effective both when chasing enemies down or running away from them."
+          },
+          {
+            "url": "https://wiki.leagueoflegends.com/en-us/Boots_of_Swiftness",
+            "quote": "If a champion with 335 base movement speed purchases these boots, they will have a total of 390 movement speed."
+          }
+        ]
+      },
+      {
+        "question": "What changed about Boots of Swiftness in patch V14.15?",
+        "answer": "I don't know based on the provided information.",
+        "refused": true,
+        "queries": [
+          {
+            "text": "Boots of Swiftness patch V14.15 changes",
+            "siteId": null
+          }
+        ],
+        "passages": 10,
+        "patchHistory": true,
+        "citations": []
+      }
+    ],
+    "historicalOutputReplay": {
+      "beforeClaims": 3,
+      "afterClaims": 1,
+      "kept": "In patch V14.15, the total cost of Boots of Swiftness increased to 1000 gold from 900 gold."
+    },
+    "limitations": [
+      "Development examples, not a new held-out benchmark.",
+      "The final historical query retrieved patch evidence but refused after citation checks; the local generator still has quality limitations.",
+      "The generic Boots question returned Boots of Swiftness and Slightly Magical Boots rather than the base item; exact-item disambiguation remains weak.",
+      "Numerical token consistency does not prove entailment and may reject valid calculations or different formats.",
+      "Additional item graph extraction remains background work at the recorded check."
+    ],
+    "baselineEvaluationDate": "2026-12-12",
+    "baselineResultsUnchanged": true
   }
 }

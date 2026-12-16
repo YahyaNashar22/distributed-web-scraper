@@ -603,6 +603,8 @@ The default configuration uses `RAG_ENABLED=true`, `RAG_EMBEDDING_MODEL=qwen3-em
 
 Crawling and indexing are separate. Crawling saves the source archive; indexing prepares it for questions. As admin, open **Ask > Indexing and model usage**, choose a source, a small page limit and a chunk setting, then select **Index pages**. Leave **Extract graph** checked to build graph evidence too.
 
+The chat's coverage notice separates saved pages from pages ready for search in the selected chunk profile. A 100-page sample is not the entire archive: a champion can appear in the library and still be absent from chat. **Only pages not indexed yet** is checked by default in the UI, so successive batches fill missing pages instead of selecting the same initial sample. Uncheck it when deliberately rebuilding an existing index, for example after changing extraction prompts. This skips pages already enrolled at their current version; it does not retry failed embeddings or extraction. Use their failed-job retry controls after fixing the cause. The API keeps `missingOnly: false` as its default for existing scripts; `node scripts/index-rag.mjs --site=SOURCE_UUID --limit=50 --missing` requests missing pages explicitly.
+
 The two chunk settings target 180 words with 30-word sentence overlap, or 360 words with 60-word overlap. Boundaries follow headings and complete sentences/list items/table rows. A single oversized row is kept intact rather than silently split or truncated. Each chunk retains its page, version, URL and heading path.
 
 For the supplied 300-document sample, with host dependencies installed:
@@ -626,6 +628,8 @@ Re-indexing unchanged content reuses embeddings and extraction results. Once a p
 4. Select **Ask**. The browser waits for the queued worker job; you can follow its activity with `docker compose logs -f worker`.
 5. Read the answer and its numbered citations. Each numbered citation opens the original URL. Its source card shows the snippet and version; **Read saved version** opens the archived content that supported the answer. Short numeric quotes show surrounding text for context. **Retrieved passages** lets you inspect what the model actually received.
 
+The notice under the composer shows the active source restriction and search-ready page count. **Search all sources on my next question** clears a restriction without resending anything. Reopening a conversation restores its last settings; **New chat** starts with all sources. Each filtered answer also records that other websites were excluded. For example, an item question restricted to the Spanish champion encyclopedia cannot use the Wiki's item data.
+
 Choose **Answer language: English** to receive English explanations even from Spanish passages; literal citation quotes keep the original language. Spanish and **Match my question** are also available. Enter sends a message; Shift+Enter adds a line. Saved conversations survive a browser refresh and container restarts. **New chat** starts a separate context; it does not erase older conversations. A conversation accepts one pending question at a time, up to 200 turns. The model receives at most six recent completed turns (each prior answer capped at 1,800 characters) for reference resolution; full history remains readable in the chat. Failed turns are excluded. This is conversation context, not a permanent personal profile.
 
 The activity indicator reports real queued job stages: preparing models, resolving the question, preparing search, retrieving passages, following graph edges, writing the answer and checking citations. It shows elapsed time, not private model reasoning or an estimate of confidence. Answers appear after citation validation rather than streaming unchecked claims. If you leave or refresh during a job, reopen the conversation to resume watching it. Recent answers help resolve names and pronouns, but retrieval must establish facts again; an earlier assistant answer is never accepted as evidence.
@@ -633,6 +637,12 @@ The activity indicator reports real queued job stages: preparing models, resolvi
 Try `What purchase cost does the Wiki snapshot list for Long Sword?`, then `Which roles does Renekton's brother have?`. For a cross-site comparison, ask why the saved Health Potion prices differ. The Data Base record is explicitly a Classic edition; its price must not be presented as the Wiki's current-edition price.
 
 When evidence is insufficient, the answer is `I don't know based on the provided information.` Citations to unknown chunks or quotes absent from a retrieved chunk are discarded; a claim without a valid citation is removed. This checks references and quoted evidence, not logical entailment of every sentence. Evaluate answer correctness separately. A model can still misunderstand a passage, miss a relationship or refuse despite having enough evidence.
+
+For a poor answer, first check the source filter, then find the subject in the library and check indexing coverage. Read the retrieved passages: unrelated champions indicate missing or weak evidence, not a reason to trust a fluent answer. A stat question such as "what should I buy to gain move speed" can list supported movement-speed items; it cannot establish an optimal champion build from item statistics alone. Check game mode, patch and item variant before using a recommendation. Add sources when the needed information is genuinely absent, after reviewing crawling rules and permission; more duplicated or conflicting pages can make answers worse.
+
+Keyword matching uses the individual chunk rather than letting a match elsewhere on the same page qualify an unrelated passage. Ordinary questions exclude sections headed **Patch History** or **Version History**; the question planner enables them for explicit historical or patch questions. This is a narrow metadata rule, not proof that every other passage describes today's game. Saved pages can still contain special modes or older examples. Keep inspecting source dates, headings and quotations.
+
+The citation check also drops a claim when it contains numerical tokens absent from its verified quotes, such as claiming 300 gold while quoting a 900-gold recipe, or naming V14.15 while quoting V14.1. This conservative check can discard valid calculations or differently formatted values. It does not prove that the right number belongs to the right item, or that a sentence follows logically from its citation.
 
 ### Explore the graph
 
@@ -680,6 +690,8 @@ A question rewrite produces at most three searches, one per named comparison sub
 `POST /ask` accepts `{ "question": "...", "mode": "rag", "profile": "balanced" }` with optional `siteId`. `GET /search/hybrid?q=...` accepts optional `siteId` and `profile`. Both return **202** with `id` and `statusUrl`, because embedding and generation run on workers. Poll `GET /rag/jobs/:id` until `completed` or `failed`; the completed job's `result` contains the answer/citations/subgraph or scored hybrid results. Users can inspect their own jobs; admins can inspect all jobs.
 
 Graph endpoints are `GET /graph/nodes?q=...` and `GET /graph/nodes/:id/neighbors?depth=2`. Admin-only indexing uses `POST /rag/index`; source/limit/profile/graph settings match the UI. Swagger documents these alongside the Phase 1 API.
+
+`GET /rag/coverage?profile=balanced` returns each source's saved, indexed and fully embedded page counts. `POST /rag/index` also accepts `missingOnly: true` to skip current enrolled versions. With `false`, it deliberately re-indexes them. Search-ready counts describe embedding completion, not graph completeness or answer correctness.
 
 ## Evaluate retrieval and answers
 
