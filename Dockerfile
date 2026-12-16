@@ -9,7 +9,7 @@ RUN npm ci
 COPY tsconfig.base.json ./
 COPY apps apps
 COPY packages packages
-RUN npm run build && npm prune --omit=dev --ignore-scripts
+RUN npm run build && npm ci --omit=dev --ignore-scripts --offline --no-audit --no-fund
 
 FROM node:26-bookworm-slim AS dependencies
 ENV NODE_ENV=production
