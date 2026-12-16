@@ -62,6 +62,7 @@ services:
       VIEWER_EMAIL: ${VIEWER_EMAIL:?Run node scripts/start.mjs}
       VIEWER_PASSWORD: ${VIEWER_PASSWORD:?Run node scripts/start.mjs}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CRAWLER_USER_AGENT: ${CRAWLER_USER_AGENT:?Run node scripts/start.mjs and set your contact address}
       LOCAL_CRAWL_HOSTS: ${LOCAL_CRAWL_HOSTS:-fixture-static,fixture-browser,fixture-paginated}
     depends_on:
       migrate: { condition: service_completed_successfully }

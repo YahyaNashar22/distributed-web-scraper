@@ -267,6 +267,16 @@
             <span id="source-count" class="badge badge-violet">0 SOURCES</span>
           </div>
           <div id="source-list" class="source-grid"></div>
+          <div class="callout">
+            <strong>How do I know whether I can crawl a site?</strong>
+            <p>
+              Open <b>Review crawling rules</b> on a source to check a URL
+              against our crawler's robots.txt rules, rate and URL scope. Open
+              the robots file to read it yourself. Then review the site's terms
+              and content license. A robots allowance alone does not grant
+              permission or guarantee the page will load.
+            </p>
+          </div>
           <div class="panel source-form-panel" data-admin hidden>
             <div class="panel-heading">
               <div>
@@ -280,6 +290,13 @@
               the page limit.
             </p>
             <form id="source-form">
+              <button
+                id="english-source-example"
+                type="button"
+                class="button-quiet"
+              >
+                Use the English champion example
+              </button>
               <div class="form-row">
                 <label class="grow"
                   >Name<input
@@ -391,6 +408,14 @@
                   ></span
                 ></label
               >
+              <button id="review-new-source" type="button" class="button-quiet">
+                Check robots before adding
+              </button>
+              <div
+                id="new-source-review"
+                class="source-review-result"
+                aria-live="polite"
+              ></div>
               <button type="submit" data-busy="Adding…">Add source</button>
             </form>
           </div>
@@ -533,54 +558,105 @@
             <div>
               <p class="eyebrow">ANSWERS FROM YOUR ARCHIVE</p>
               <h1>Ask the archive.</h1>
-              <p class="lead">Read the answer. Check the evidence.</p>
+              <p class="lead">
+                Ask, follow up, and check where each answer came from.
+              </p>
             </div>
             <span class="badge">LOCAL MODELS</span>
           </div>
-          <form id="ask-form" class="panel">
-            <label for="question">Your question</label
-            ><textarea
-              id="question"
-              name="question"
-              rows="3"
-              maxlength="600"
-              required
-              placeholder="Where is Renekton's brother from?"
-            ></textarea>
-            <div class="form-row">
-              <fieldset class="mode-switch">
-                <legend>Retrieval</legend>
-                <label
-                  ><input type="radio" name="mode" value="rag" checked />Hybrid
-                  RAG</label
-                ><label
-                  ><input
-                    type="radio"
-                    name="mode"
-                    value="graph"
-                  />GraphRAG</label
-                >
-              </fieldset>
-              <label class="grow"
-                >Source<select name="siteId">
-                  <option value="">All indexed sources</option>
-                </select></label
-              >
-              <label
-                >Chunks<select name="profile">
-                  <option value="balanced">Balanced</option>
-                  <option value="compact">Compact</option>
-                </select></label
-              >
-              <button type="submit">Ask</button>
+          <div class="chat-layout">
+            <aside class="chat-sidebar panel" aria-label="Saved conversations">
+              <button id="new-chat" type="button">New chat</button>
+              <h2>Your conversations</h2>
+              <div id="conversation-list"></div>
+              <p class="muted">
+                Saved to your account. Each chat keeps its own context.
+              </p>
+            </aside>
+            <div class="chat-main">
+              <div class="chat-heading">
+                <h2 id="chat-title">Start a conversation</h2>
+                <span class="badge badge-violet">WITH SOURCES</span>
+              </div>
+              <div id="chat-empty" class="chat-empty">
+                <h3>What would you like to know?</h3>
+                <p>
+                  Ask about a champion or item, then follow up naturally. Every
+                  answer checks the archive again.
+                </p>
+                <div class="chat-suggestions">
+                  <button
+                    type="button"
+                    data-question="Who is Renekton's brother?"
+                  >
+                    Who is Renekton's brother?
+                  </button>
+                  <button
+                    type="button"
+                    data-question="What does the Wiki say Long Sword costs?"
+                  >
+                    What does Long Sword cost?
+                  </button>
+                </div>
+              </div>
+              <div id="answer-result" aria-label="Conversation messages"></div>
+              <div id="answer-status" role="status" aria-live="polite"></div>
+              <form id="ask-form" class="panel chat-composer">
+                <label for="question">Your question</label
+                ><textarea
+                  id="question"
+                  name="question"
+                  rows="3"
+                  maxlength="600"
+                  required
+                  placeholder="Ask a question or follow up on the last answer…"
+                ></textarea>
+                <div class="form-row">
+                  <fieldset class="mode-switch">
+                    <legend>Retrieval</legend>
+                    <label
+                      ><input
+                        type="radio"
+                        name="mode"
+                        value="rag"
+                        checked
+                      />Hybrid RAG</label
+                    ><label
+                      ><input
+                        type="radio"
+                        name="mode"
+                        value="graph"
+                      />GraphRAG</label
+                    >
+                  </fieldset>
+                  <label class="grow"
+                    >Source<select name="siteId">
+                      <option value="">All indexed sources</option>
+                    </select></label
+                  >
+                  <label
+                    >Answer language<select name="language">
+                      <option value="en">English</option>
+                      <option value="es">Spanish</option>
+                      <option value="auto">Match my question</option>
+                    </select></label
+                  >
+                  <label
+                    >Chunks<select name="profile">
+                      <option value="balanced">Balanced</option>
+                      <option value="compact">Compact</option>
+                    </select></label
+                  >
+                  <button type="submit">Send message</button>
+                </div>
+                <p id="retrieval-hint" class="muted">
+                  Hybrid RAG combines exact keywords with meaning. GraphRAG also
+                  follows relationships across pages. Enter sends; Shift+Enter
+                  adds a line. Answers may take a minute on local models.
+                </p>
+              </form>
             </div>
-            <p id="retrieval-hint" class="muted">
-              Hybrid RAG combines exact keywords with meaning. GraphRAG also
-              follows relationships across pages.
-            </p>
-          </form>
-          <div id="answer-status" role="status" aria-live="polite"></div>
-          <div id="answer-result"></div>
+          </div>
           <details class="panel" data-admin hidden>
             <summary>Indexing and model usage</summary>
             <p>

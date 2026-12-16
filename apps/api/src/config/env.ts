@@ -19,6 +19,7 @@ const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   LOCAL_CRAWL_HOSTS: z.string().default(""),
+  CRAWLER_USER_AGENT: z.string().min(1),
 });
 
 export function loadConfig() {

@@ -33,6 +33,45 @@ export const openapi = {
     },
   },
   paths: {
+    "/sites/review": {
+      post: {
+        summary:
+          "Admin: inspect a URL's address and robots rules without fetching page content",
+        requestBody: body({
+          type: "object",
+          required: ["url"],
+          properties: {
+            url: { type: "string", format: "uri" },
+            requestsPerSecond: { type: "number", default: 0.5 },
+          },
+        }),
+        responses: response,
+      },
+    },
+    "/sites/{id}/review": {
+      post: {
+        summary: "Admin: inspect robots rules and scope for a saved source",
+        parameters: pathId,
+        requestBody: body({
+          type: "object",
+          properties: { url: { type: "string", format: "uri" } },
+        }),
+        responses: response,
+      },
+    },
+    "/conversations": {
+      get: {
+        summary: "List the signed-in user's saved chats",
+        responses: response,
+      },
+    },
+    "/conversations/{id}": {
+      get: {
+        summary: "Read an owned chat, including pending or completed turns",
+        parameters: pathId,
+        responses: response,
+      },
+    },
     "/ask": {
       post: {
         summary: "Queue a cited answer; model work runs on workers",
@@ -48,6 +87,13 @@ export const openapi = {
               default: "balanced",
             },
             siteId: uuid,
+            conversationId: uuid,
+            remember: {
+              type: "boolean",
+              default: false,
+              description: "Save this turn in an owned conversation",
+            },
+            language: { type: "string", enum: ["en", "es", "auto"] },
           },
         }),
         responses: {

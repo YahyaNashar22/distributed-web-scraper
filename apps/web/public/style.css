@@ -15,6 +15,226 @@
   --line: 2px solid var(--ink);
   --shadow: 5px 5px 0 var(--ink);
 }
+.chat-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-bottom: 2rem;
+}
+.source-review {
+  margin-top: 1rem;
+  border-top: var(--line);
+  padding-top: 1rem;
+}
+.source-review-result {
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.source-review-result pre {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: #f3f1fa;
+  border: var(--line);
+  padding: 1rem;
+}
+.source-review input {
+  width: 100%;
+  min-width: 0;
+}
+.chat-sidebar {
+  position: sticky;
+  top: 1rem;
+  padding: 1rem;
+  min-width: 0;
+}
+.chat-sidebar h2 {
+  font-size: 1rem;
+  margin: 1.5rem 0 0.75rem;
+}
+.chat-sidebar > button {
+  width: 100%;
+}
+.conversation-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 4px solid transparent;
+  box-shadow: none;
+  background: transparent;
+  font-size: 0.9rem;
+  margin: 0.4rem 0;
+  padding: 0.65rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversation-button[aria-current="true"] {
+  background: var(--lime);
+  border-left-color: var(--ink);
+}
+.conversation-button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conversation-button small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+}
+#conversation-list {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.chat-main {
+  min-width: 0;
+}
+.chat-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.chat-heading h2 {
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.chat-empty {
+  border: var(--line);
+  background: var(--paper);
+  padding: 2rem;
+  margin-bottom: 1rem;
+}
+.chat-empty h3 {
+  font-size: 1.8rem;
+  margin-top: 0;
+}
+.chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.chat-suggestions button {
+  background: var(--violet);
+  text-align: left;
+  font-size: 0.95rem;
+}
+.chat-question {
+  margin: 1.5rem 0 1rem 12%;
+  padding: 1rem 1.25rem;
+  border: var(--line);
+  background: var(--lime);
+  box-shadow: 3px 3px 0 var(--ink);
+  overflow-wrap: anywhere;
+}
+.chat-question p {
+  white-space: pre-wrap;
+  margin: 0.4rem 0 0;
+}
+.chat-reply {
+  margin-bottom: 1.5rem;
+  min-width: 0;
+}
+.chat-reply .answer-card {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.chat-error {
+  padding: 1rem;
+  background: var(--peach);
+  border: var(--line);
+}
+.answer-sources {
+  margin: 1rem 0;
+}
+.chat-composer {
+  margin-top: 1.25rem;
+  background: #f6f3ff;
+}
+.chat-composer .form-row {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.chat-composer label {
+  font-size: 0.9rem;
+}
+.chat-composer .mode-switch {
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  gap: 0.65rem;
+}
+.chat-composer .muted {
+  font-size: 0.875rem;
+  margin-bottom: 0;
+}
+.chat-busy::before {
+  content: "";
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.7rem;
+  background: var(--ink);
+  animation: chat-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes chat-pulse {
+  to {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+@media (max-width: 900px) {
+  .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chat-sidebar {
+    position: static;
+  }
+  #conversation-list {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+  }
+  .conversation-button {
+    flex: 0 0 190px;
+  }
+  .chat-sidebar .muted {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 650px) {
+  .chat-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+  .chat-empty {
+    padding: 1.25rem;
+  }
+  .chat-empty h3 {
+    font-size: 1.5rem;
+  }
+  .chat-question {
+    margin-left: 5%;
+  }
+  .chat-suggestions button {
+    width: 100%;
+  }
+  .chat-composer .mode-switch {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-busy::before {
+    animation: none;
+  }
+}
 .mode-switch {
   display: flex;
   flex-wrap: wrap;

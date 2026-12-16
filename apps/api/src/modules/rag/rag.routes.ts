@@ -3,6 +3,7 @@ import { z } from "zod";
 import type {
   PostgresRagJobs,
   PostgresKnowledgeGraph,
+  PostgresConversations,
 } from "@scraper/infrastructure";
 import type { AuthService } from "../auth/AuthService.js";
 
@@ -13,12 +14,14 @@ const request = z
     mode: z.enum(["rag", "graph"]).default("rag"),
     profile,
     siteId: z.string().uuid().optional(),
+    language: z.enum(["en", "es", "auto"]).optional(),
   })
   .strict();
 export function createRagRouter(
   jobs: PostgresRagJobs,
   graph: PostgresKnowledgeGraph,
   auth: AuthService,
+  conversations: PostgresConversations,
 ) {
   const router = Router();
   router.post("/rag/grade", auth.require("admin"), async (req, res) => {
@@ -44,15 +47,34 @@ export function createRagRouter(
     res.status(202).json({ ...job, statusUrl: `/rag/jobs/${job.id}` });
   });
   router.post("/ask", async (req, res) => {
-    const input = request.parse(req.body);
-    const job = await jobs.enqueue(
-      { kind: "ask", ...input },
-      res.locals.user.id,
-    );
+    const { conversationId, remember, ...input } = request
+      .extend({
+        conversationId: z.uuid().optional(),
+        remember: z.boolean().default(false),
+      })
+      .parse(req.body);
+    const job =
+      remember || conversationId
+        ? await conversations.ask(input, res.locals.user.id, conversationId)
+        : await jobs.enqueue({ kind: "ask", ...input }, res.locals.user.id);
     res
       .status(202)
       .location(`/rag/jobs/${job.id}`)
       .json({ ...job, statusUrl: `/rag/jobs/${job.id}` });
+  });
+  router.get("/conversations", async (_req, res) =>
+    res.json(await conversations.list(res.locals.user.id)),
+  );
+  router.get("/conversations/:id", async (req, res) => {
+    const conversation = await conversations.get(
+      z.uuid().parse(req.params.id),
+      res.locals.user.id,
+    );
+    if (!conversation) {
+      res.status(404).json({ error: "Conversation not found" });
+      return;
+    }
+    res.json(conversation);
   });
   router.get("/search/hybrid", async (req, res) => {
     const { q, ...query } = req.query;

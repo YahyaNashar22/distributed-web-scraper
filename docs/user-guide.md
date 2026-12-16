@@ -144,6 +144,12 @@ Start with ten pages and inspect the output before increasing the budget. If an 
 
 ### Robots and address validation
 
+In **Sources**, open **Review crawling rules** on an existing source and choose **Check robots and scope**. You can check its seed or another URL on the same origin. The result shows the crawler user-agent, robots response status when recorded, matching rule, effective rate, cache expiry and the exact rules used. **Open robots.txt** opens the original file. Disabled sources and URLs outside the configured link scope are labelled separately. For a new source, enter the URL/rate and choose **Check robots before adding**. An unavailable check is **unknown**, not permission to proceed. This uses the same address, robots cache and rate policy as workers; it fetches no page content.
+
+Robots permission is only one part of your review. Read the publisher's terms, content license and any API/automation rules; check your planned collection and reuse are permitted. Do not bypass logins, CAPTCHA or access denials. The existing confirmation checkbox records your acknowledgement, not an automated legal decision. Robots may allow a URL that later returns HTTP 403 or cannot render correctly.
+
+For an optional English champion source, use [Riot's champion directory](https://www.leagueoflegends.com/en-us/champions/). **Use the English champion example** fills its settings without creating a source or checking the permission box. The December 16 check found 173 profile links in HTTP HTML and readable English Nasus role/profile content. Settings: HTTP, content container `main`, ready selector `h1`, 0.5 requests/second and link pattern `^/en-us/champions/(?:[a-z0-9-]+/)?$`. Review its current [robots.txt](https://www.leagueoflegends.com/robots.txt), terms and source rights before adding it. Start with a small full crawl, inspect the saved content, then index it. This is an optional addition; the recorded three-source evaluation still uses its original snapshot.
+
 The order is **address validation → robots rules → shared host rate slot → page fetch**. DNS validation is not a request for the page HTML. The robots download itself is also address-checked and rate-limited.
 
 - Every page URL, including navigation redirects, is checked against robots rules before its content is requested.
@@ -614,11 +620,15 @@ Re-indexing unchanged content reuses embeddings and extraction results. Once a p
 
 ### Ask and check an answer
 
-1. Open **Ask** and enter a complete question. There is no conversation memory; repeat the subject instead of asking only "What does it cost?".
+1. Open **Ask** and start a new chat or reopen a saved conversation. Messages and validated answers are saved to your account in PostgreSQL. Other accounts cannot list or open your chats. You can ask follow-ups such as "Which roles does he have?" after discussing a named champion.
 2. Choose **Hybrid RAG** or **GraphRAG**. Hybrid combines keyword and vector ranking. GraphRAG also follows supported outgoing relationships for two hops.
 3. Optionally filter a source. A filter applies to keyword results, vector results and graph evidence. Clear it when a question needs different sites.
 4. Select **Ask**. The browser waits for the queued worker job; you can follow its activity with `docker compose logs -f worker`.
 5. Read the answer and its numbered citations. Each numbered citation opens the original URL. Its source card shows the snippet and version; **Read saved version** opens the archived content that supported the answer. Short numeric quotes show surrounding text for context. **Retrieved passages** lets you inspect what the model actually received.
+
+Choose **Answer language: English** to receive English explanations even from Spanish passages; literal citation quotes keep the original language. Spanish and **Match my question** are also available. Enter sends a message; Shift+Enter adds a line. Saved conversations survive a browser refresh and container restarts. **New chat** starts a separate context; it does not erase older conversations. A conversation accepts one pending question at a time, up to 200 turns. The model receives at most six recent completed turns (each prior answer capped at 1,800 characters) for reference resolution; full history remains readable in the chat. Failed turns are excluded. This is conversation context, not a permanent personal profile.
+
+The activity indicator reports real queued job stages: preparing models, resolving the question, preparing search, retrieving passages, following graph edges, writing the answer and checking citations. It shows elapsed time, not private model reasoning or an estimate of confidence. Answers appear after citation validation rather than streaming unchecked claims. If you leave or refresh during a job, reopen the conversation to resume watching it. Recent answers help resolve names and pronouns, but retrieval must establish facts again; an earlier assistant answer is never accepted as evidence.
 
 Try `What purchase cost does the Wiki snapshot list for Long Sword?`, then `Which roles does Renekton's brother have?`. For a cross-site comparison, ask why the saved Health Potion prices differ. The Data Base record is explicitly a Classic edition; its price must not be presented as the Wiki's current-edition price.
 

@@ -54,6 +54,15 @@ export class RobotsPolicy implements IRobotsPolicy {
             retryAfterMs(response.headers.get("retry-after") ?? undefined),
           );
         await this._redis.set(key, text, "EX", 3600);
+        await this._redis.set(
+          `${key}:meta`,
+          JSON.stringify({
+            statusCode: response.status,
+            checkedAt: new Date().toISOString(),
+          }),
+          "EX",
+          3600,
+        );
       } finally {
         await this._redis.eval(
           "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",
@@ -77,5 +86,35 @@ export class RobotsPolicy implements IRobotsPolicy {
     return (
       (await this.rules(url)).getCrawlDelay(this._userAgent.split("/")[0]!) ?? 0
     );
+  }
+
+  async inspect(input: string) {
+    const rules = await this.rules(input);
+    const robotsUrl = new URL("/robots.txt", input).href;
+    const key = `crawl:robots:${new URL(input).origin}`;
+    const [text, meta, ttl] = await Promise.all([
+      this._redis.get(key),
+      this._redis.get(`${key}:meta`),
+      this._redis.ttl(key),
+    ]);
+    const metadata = meta
+      ? (JSON.parse(meta) as { statusCode: number; checkedAt: string })
+      : null;
+    const agent = this._userAgent.split("/")[0]!;
+    const line = rules.getMatchingLineNumber(input, agent);
+    return {
+      robotsUrl,
+      userAgent: this._userAgent,
+      allowed: rules.isAllowed(input, agent) !== false,
+      crawlDelaySeconds: rules.getCrawlDelay(agent) ?? 0,
+      rules: text ?? "",
+      httpStatus: metadata?.statusCode ?? null,
+      matchedLine: line && line > 0 ? line : null,
+      matchingRule:
+        line && line > 0 ? (text?.split(/\r?\n/)[line - 1] ?? null) : null,
+      checkedAt: metadata?.checkedAt ?? null,
+      cacheExpiresAt:
+        ttl > 0 ? new Date(Date.now() + ttl * 1000).toISOString() : null,
+    };
   }
 }

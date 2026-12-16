@@ -244,6 +244,9 @@ export class ProcessAiJob {
           });
     const rewriteSchema = z
       .object({
+        resolvedQuestion: payload.history?.length
+          ? z.string().min(2).max(600)
+          : z.string().min(2).max(600).optional(),
         queries: z
           .array(
             z
@@ -271,9 +274,14 @@ export class ProcessAiJob {
           .max(7),
       })
       .strict();
+    await this._jobs.progress(job.id, "rewriting");
     const rewritten = await this._model.generate(
       this._prompts.rewrite,
-      JSON.stringify({ question: payload.question, sources }),
+      JSON.stringify({
+        question: payload.question,
+        history: payload.history ?? [],
+        sources,
+      }),
       z.toJSONSchema(rewriteSchema) as Record<string, unknown>,
     );
     await this._jobs.recordUsage(
@@ -282,7 +290,9 @@ export class ProcessAiJob {
       identity.generation,
       rewritten.usage,
     );
-    const queries = rewriteSchema.parse(rewritten.value).queries;
+    const plan = rewriteSchema.parse(rewritten.value);
+    const queries = plan.queries;
+    const question = plan.resolvedQuestion ?? payload.question;
     if (
       queries.some(
         (query) =>
@@ -290,6 +300,7 @@ export class ProcessAiJob {
       )
     )
       throw new InvalidModelOutput("Rewriter selected an unknown source");
+    await this._jobs.progress(job.id, "embedding-query");
     const queryEmbedding = await this._model.embed(
       queries.map((query) => query.text),
       true,
@@ -300,6 +311,7 @@ export class ProcessAiJob {
       identity.embedding,
       queryEmbedding.usage,
     );
+    await this._jobs.progress(job.id, "retrieving");
     const rankings = await Promise.all(
       queries.map((query, i) =>
         this._index.retrieve(
@@ -315,10 +327,8 @@ export class ProcessAiJob {
     if (payload.kind === "search") return { results: retrieved, queries };
     let subgraph: Subgraph = { nodes: [], edges: [], truncated: false };
     if (payload.mode === "graph") {
-      const nodes = await this._graph.matchNodes(
-        payload.question,
-        payload.siteId,
-      );
+      await this._jobs.progress(job.id, "traversing");
+      const nodes = await this._graph.matchNodes(question, payload.siteId);
       subgraph = await this._graph.neighborhood(
         nodes.map((node) => node.id),
         2,
@@ -374,7 +384,13 @@ export class ProcessAiJob {
       subgraph.nodes.map((node) => [node.id, node.name]),
     );
     const input = JSON.stringify({
-      question: payload.question,
+      question,
+      answerLanguage:
+        payload.language === "en"
+          ? "English"
+          : payload.language === "es"
+            ? "Spanish"
+            : "the language of the question",
       passages: selected.map((chunk) => ({
         chunkId: chunk.id,
         url: chunk.sourceUrl,
@@ -391,6 +407,7 @@ export class ProcessAiJob {
         ],
       })),
     });
+    await this._jobs.progress(job.id, "answering");
     const result = await this._model.generate(
       this._prompts.answer,
       input,
@@ -402,7 +419,9 @@ export class ProcessAiJob {
       identity.generation,
       result.usage,
     );
+    await this._jobs.progress(job.id, "checking-citations");
     return {
+      resolvedQuestion: question,
       queries,
       ...groundAnswer(answerSchema.parse(result.value), selected, subgraph),
     };

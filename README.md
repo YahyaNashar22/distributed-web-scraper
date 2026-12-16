@@ -32,6 +32,8 @@ Keep Ollama running with `qwen3.5:4b` and `qwen3-embedding:0.6b` installed. Afte
 
 The [guide](docs/user-guide.md#ask-questions-with-rag-and-graphrag) explains model setup, indexing, citations, evaluation and a presentation walkthrough. A fresh checkout contains no collected data; the submission bundle supplies the sample and database dump.
 
+Ask saves separate conversations to your account, resolves follow-ups from recent turns and shows actual worker progress. English answers can use Spanish evidence while keeping original citation quotes. Sources includes a robots.txt and URL-scope review before collection; terms and licensing still require your review.
+
 ## Operate
 
 ```sh

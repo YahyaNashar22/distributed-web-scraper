@@ -77,7 +77,7 @@ export class PostgresRagJobs implements IRagJobs {
   }
   async begin(id: string): Promise<AiJob | null> {
     const { rows } = await this._pool.query<AiJob>(
-      `UPDATE rag_jobs SET status='processing',attempts=attempts+1,last_error=NULL
+      `UPDATE rag_jobs SET status='processing',stage='preparing',attempts=attempts+1,last_error=NULL
        WHERE id=$1 AND status IN ('pending','processing') RETURNING id,payload,status,attempts,created_by AS "createdBy"`,
       [id],
     );
@@ -85,8 +85,14 @@ export class PostgresRagJobs implements IRagJobs {
   }
   async complete(id: string, result: unknown): Promise<void> {
     await this._pool.query(
-      "UPDATE rag_jobs SET status='completed',result=$2::jsonb,completed_at=NOW(),last_error=NULL WHERE id=$1 AND status='processing'",
+      "UPDATE rag_jobs SET status='completed',stage='completed',result=$2::jsonb,completed_at=NOW(),last_error=NULL WHERE id=$1 AND status='processing'",
       [id, JSON.stringify(result)],
+    );
+  }
+  async progress(id: string, stage: string): Promise<void> {
+    await this._pool.query(
+      "UPDATE rag_jobs SET stage=$2 WHERE id=$1 AND status='processing'",
+      [id, stage],
     );
   }
   async fail(
@@ -96,7 +102,7 @@ export class PostgresRagJobs implements IRagJobs {
     deliveryId?: string,
   ): Promise<void> {
     await this._pool.query(
-      `WITH failed AS (UPDATE rag_jobs SET status=$2,last_error=$3,completed_at=CASE WHEN $2='failed' THEN NOW() END
+      `WITH failed AS (UPDATE rag_jobs SET status=$2,stage=CASE WHEN $2='failed' THEN 'failed' ELSE 'queued' END,last_error=$3,completed_at=CASE WHEN $2='failed' THEN NOW() END
        WHERE id=$1 AND status IN ('pending','processing') AND ($4::uuid IS NULL OR $4=(
          SELECT id FROM outbox_events WHERE event_type='rag.job.created' AND payload->>'taskId'=$1::text ORDER BY created_at DESC,id DESC LIMIT 1)) RETURNING id,attempts)
        INSERT INTO rag_job_failures(job_id,attempt,delivery_id,reason,terminal) SELECT id,attempts,$4,$3,$5 FROM failed`,
@@ -111,8 +117,28 @@ export class PostgresRagJobs implements IRagJobs {
   }
   async retry(id: string) {
     return this._transactions.execute(async (client) => {
+      const conversationId = (
+        await client.query("SELECT conversation_id FROM rag_jobs WHERE id=$1", [
+          id,
+        ])
+      ).rows[0]?.conversation_id;
+      if (conversationId) {
+        await client.query(
+          "SELECT id FROM rag_conversations WHERE id=$1 FOR UPDATE",
+          [conversationId],
+        );
+        const active = await client.query(
+          "SELECT id FROM rag_jobs WHERE conversation_id=$1 AND status IN ('pending','processing')",
+          [conversationId],
+        );
+        if (active.rowCount)
+          throw new ApplicationError(
+            "CONFLICT",
+            "Another question is already running in this conversation",
+          );
+      }
       const { rowCount } = await client.query(
-        "UPDATE rag_jobs SET status='pending',last_error=NULL,completed_at=NULL WHERE id=$1 AND status='failed'",
+        "UPDATE rag_jobs SET status='pending',stage='queued',last_error=NULL,completed_at=NULL WHERE id=$1 AND status='failed'",
         [id],
       );
       if (!rowCount)
@@ -169,7 +195,7 @@ export class PostgresRagJobs implements IRagJobs {
   }
   async get(id: string, userId: string, admin: boolean) {
     const { rows } = await this._pool.query(
-      `SELECT id,payload,status,attempts,result,last_error AS error,created_at AS "createdAt",completed_at AS "completedAt"
+      `SELECT id,payload,status,stage,attempts,result,last_error AS error,created_at AS "createdAt",completed_at AS "completedAt"
        FROM rag_jobs WHERE id=$1 AND ($3 OR created_by=$2)`,
       [id, userId, admin],
     );

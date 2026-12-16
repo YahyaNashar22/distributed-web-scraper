@@ -12,6 +12,8 @@ export interface RagRequest {
   mode: RagMode;
   profile: ChunkProfile;
   siteId?: string | undefined;
+  language?: "en" | "es" | "auto" | undefined;
+  history?: { question: string; answer: string }[];
 }
 export interface IndexRequest {
   pageId: string;
@@ -130,6 +132,7 @@ export interface CitedAnswer {
 }
 
 export interface IRagJobs {
+  progress(id: string, stage: string): Promise<void>;
   withLock<T>(key: string, work: () => Promise<T>): Promise<T>;
   recordUsage(
     jobId: string,

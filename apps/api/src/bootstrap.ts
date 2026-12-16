@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { hash } from "argon2";
 import { Queue } from "bullmq";
+import { Redis } from "ioredis";
 import { Router } from "express";
 import swaggerUi from "swagger-ui-express";
 import {
@@ -19,6 +20,7 @@ import {
   PostgresTransactionManager,
   PostgresUserRepository,
   UrlPolicy,
+  SourceReview,
 } from "@scraper/infrastructure";
 import { Application } from "./core/Application.js";
 import { HttpServer } from "./core/HttpServer.js";
@@ -34,6 +36,7 @@ import { openapi } from "./openapi.js";
 import {
   PostgresRagJobs,
   PostgresKnowledgeGraph,
+  PostgresConversations,
 } from "@scraper/infrastructure";
 import { createRagRouter } from "./modules/rag/rag.routes.js";
 
@@ -49,6 +52,10 @@ export async function bootstrap(): Promise<void> {
     connectTimeout: 5000,
   };
   const queue = new Queue(CRAWL_QUEUE_NAME, { connection });
+  const redis = new Redis(connection);
+  redis.on("error", (error) =>
+    console.error("Source review cache error:", error),
+  );
   queue.on("error", (error) => console.error("Queue error:", error));
   const publisher = new BullMQJobQueue<CrawlJobData>(
     CRAWL_QUEUE_NAME,
@@ -58,7 +65,12 @@ export async function bootstrap(): Promise<void> {
   let server: HttpServer | undefined;
   const cleanup = async () => {
     await server?.stop();
-    await Promise.all([queue.close(), publisher.close(), database.close()]);
+    await Promise.all([
+      queue.close(),
+      publisher.close(),
+      database.close(),
+      redis.quit(),
+    ]);
   };
   try {
     await database.checkConnection();
@@ -82,6 +94,7 @@ export async function bootstrap(): Promise<void> {
         new PostgresRagJobs(pool, transactions),
         new PostgresKnowledgeGraph(pool, transactions),
         auth,
+        new PostgresConversations(pool, transactions),
       ),
     );
     protectedRouter.use(
@@ -101,6 +114,11 @@ export async function bootstrap(): Promise<void> {
         new PostgresSiteRepository(pool),
         new UrlPolicy(config.LOCAL_CRAWL_HOSTS.split(",").filter(Boolean)),
         auth,
+        new SourceReview(
+          redis,
+          new UrlPolicy(config.LOCAL_CRAWL_HOSTS.split(",").filter(Boolean)),
+          config.CRAWLER_USER_AGENT,
+        ),
       ),
     );
     protectedRouter.use(

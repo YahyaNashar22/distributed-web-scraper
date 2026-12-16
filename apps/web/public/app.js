@@ -159,6 +159,97 @@ function button(text, action) {
   });
   return node;
 }
+function renderSourceReview(root, result) {
+  root.replaceChildren();
+  const title =
+    result.decision === "allowed"
+      ? "Robots allows this URL"
+      : result.decision === "blocked"
+        ? "This URL is blocked"
+        : "Could not verify robots rules";
+  root.append(
+    badge(
+      title,
+      result.decision === "allowed"
+        ? "enabled"
+        : result.decision === "blocked"
+          ? "failed"
+          : "pending",
+    ),
+    el("p", result.reason),
+  );
+  if (result.enabled === false)
+    root.append(
+      el("p", "This source is disabled. Its crawl jobs cannot run.", "callout"),
+    );
+  if (result.inScope === false)
+    root.append(
+      el(
+        "p",
+        "This URL is outside the source's configured crawl scope.",
+        "callout",
+      ),
+    );
+  const original = link("Open robots.txt", result.robotsUrl);
+  original.target = "_blank";
+  original.rel = "noopener noreferrer";
+  root.append(original, el("p", `Checked URL: ${result.url}`, "muted"));
+  if (result.userAgent) {
+    const response =
+      result.httpStatus === null
+        ? "not recorded for this cached copy"
+        : String(result.httpStatus);
+    root.append(
+      el("p", `Crawler: ${result.userAgent}`),
+      el(
+        "p",
+        `Robots HTTP response: ${response}. Effective rate: ${result.effectiveRequestsPerSecond} requests/second.`,
+      ),
+    );
+    if ([404, 410].includes(result.httpStatus))
+      root.append(
+        el(
+          "p",
+          "No robots file was found. The crawler treats this as no REP restrictions; terms and licensing still need review.",
+        ),
+      );
+    if ([401, 403].includes(result.httpStatus))
+      root.append(
+        el(
+          "p",
+          "Robots access was denied. The crawler applies a deny-all policy.",
+        ),
+      );
+    if (result.matchingRule)
+      root.append(
+        el(
+          "p",
+          `Matching rule, line ${result.matchedLine}: ${result.matchingRule}`,
+        ),
+      );
+    if (result.cacheExpiresAt)
+      root.append(
+        el(
+          "p",
+          `Shared rules cache expires ${date(result.cacheExpiresAt)}. Workers use this same policy.`,
+          "muted",
+        ),
+      );
+    const rules = el("details");
+    rules.append(
+      el("summary", "Rules used for this decision"),
+      el("pre", result.rules || "No robots directives."),
+    );
+    root.append(rules);
+  }
+  root.append(
+    el(
+      "p",
+      "Before crawling: review the publisher's terms, content license and your permitted use; set a conservative rate and narrow URL scope. This check fetches robots.txt, not page content, and does not verify browser rendering or grant permission.",
+      "muted",
+    ),
+  );
+}
 async function loadSites() {
   sites = await api("/sites");
   for (const selector of [
@@ -211,6 +302,13 @@ async function loadSites() {
       }
       const actions = el("div", "", "source-actions");
       actions.append(sourceLibraryLink(site.id));
+      const robots = link(
+        "Open robots.txt",
+        new URL("/robots.txt", site.seedUrl).href,
+      );
+      robots.target = "_blank";
+      robots.rel = "noopener noreferrer";
+      actions.append(robots);
       if (user.role === "admin" && site.enabled)
         actions.append(
           button("Use for crawl", () => {
@@ -229,6 +327,31 @@ async function loadSites() {
         facts,
         actions,
       );
+      if (user.role === "admin") {
+        const review = el("details", "", "source-review");
+        review.append(el("summary", "Review crawling rules"));
+        const label = el("label", "URL to check");
+        const input = el("input");
+        input.type = "url";
+        input.value = site.seedUrl;
+        input.required = true;
+        label.append(input);
+        const result = el("div", "", "source-review-result");
+        result.setAttribute("aria-live", "polite");
+        review.append(
+          label,
+          button("Check robots and scope", async () => {
+            if (!input.reportValidity()) return;
+            result.textContent = "Checking the address and robots rules…";
+            renderSourceReview(
+              result,
+              await api(`/sites/${site.id}/review`, { url: input.value }),
+            );
+          }),
+          result,
+        );
+        card.append(review);
+      }
       return card;
     }),
   );
@@ -244,6 +367,50 @@ async function loadSites() {
       ),
     );
 }
+$("#review-new-source").addEventListener("click", async () => {
+  const form = $("#source-form");
+  if (!form.elements.seedUrl.reportValidity()) return;
+  const result = $("#new-source-review");
+  result.textContent = "Checking the address and robots rules…";
+  const button = $("#review-new-source");
+  button.disabled = true;
+  try {
+    renderSourceReview(
+      result,
+      await api("/sites/review", {
+        url: form.elements.seedUrl.value,
+        requestsPerSecond: Number(form.elements.requestsPerSecond.value),
+      }),
+    );
+  } catch (error) {
+    result.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+$("#english-source-example").addEventListener("click", () => {
+  const form = $("#source-form");
+  const values = {
+    name: "Official English champions",
+    seedUrl: "https://www.leagueoflegends.com/en-us/champions/",
+    fetchStrategy: "http",
+    requestsPerSecond: "0.5",
+    contentSelector: "main",
+    readySelector: "h1",
+    linkPattern: "^/en-us/champions/(?:[a-z0-9-]+/)?$",
+    fieldSelectors: '{"name":"h1"}',
+    resourceHosts: "",
+  };
+  for (const [key, value] of Object.entries(values))
+    form.elements[key].value = value;
+  form.elements.termsReviewed.checked = false;
+  $("#new-source-review").replaceChildren();
+  form.scrollIntoView({ block: "start" });
+  notice(
+    "English champion settings filled in. Check robots and review the publisher's terms and license before adding it.",
+    "success",
+  );
+});
 async function dashboard() {
   const [health, crawls, failed] = await Promise.all([
     api("/health"),

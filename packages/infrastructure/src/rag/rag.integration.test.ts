@@ -327,6 +327,60 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         expect(await jobs.redeliver(created.id, latest)).toBe(false);
       });
     });
+    it("resolves follow-ups before graph lookup and keeps conversation text out of answer evidence", async () => {
+      await prepare();
+      const usage = { inputTokens: 1, outputTokens: 1, durationMs: 1 };
+      const generate = vi.fn(async (_system: string, input: string) => ({
+        value: JSON.parse(input).sources
+          ? {
+              resolvedQuestion: "Which roles does Nasus have?",
+              queries: [{ text: "Nasus roles", siteId: null }],
+              relations: ["HAS_ROLE"],
+            }
+          : { claims: [] },
+        usage,
+      }));
+      const match = vi.spyOn(graph, "matchNodes");
+      try {
+        const processor = new ProcessAiJob(
+          jobs,
+          index,
+          graph,
+          {
+            identity: async () => ({
+              embedding: "model-a",
+              generation: "test",
+            }),
+            embed: async () => ({ value: [vector], usage }),
+            generate,
+          },
+          { rewrite: "", answer: "", extract: "", grade: "" },
+        );
+        const job = await jobs.enqueue({
+          kind: "ask",
+          question: "Which roles does he have?",
+          mode: "graph",
+          profile: "balanced",
+          language: "en",
+          history: [
+            { question: "Who is Renekton's brother?", answer: "Nasus." },
+          ],
+        });
+        await processor.execute(job.id);
+        expect(match).toHaveBeenCalledWith(
+          "Which roles does Nasus have?",
+          undefined,
+        );
+        const answerInput = JSON.parse(generate.mock.calls[1]![1]);
+        expect(answerInput.answerLanguage).toBe("English");
+        expect(answerInput).not.toHaveProperty("history");
+        expect(
+          (await jobs.get(job.id, randomUUID(), true)).result.resolvedQuestion,
+        ).toBe("Which roles does Nasus have?");
+      } finally {
+        match.mockRestore();
+      }
+    });
     it("retains a rejected model response and does not call extraction again for the same input", async () => {
       await pool.query(
         "UPDATE pages SET normalized_url='https://example.test/champions/Renekton' WHERE id=$1",

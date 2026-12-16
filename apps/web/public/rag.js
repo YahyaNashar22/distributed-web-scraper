@@ -16,6 +16,20 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
   const $ = (selector) => document.querySelector(selector);
   let requestId;
   let statusBusy = false;
+  let conversationId;
+  let chatOwner;
+  let chatLoaded = false;
+  let selection = 0;
+  const stages = {
+    queued: "Waiting for a worker",
+    preparing: "Preparing the models",
+    rewriting: "Understanding your question and recent context",
+    "embedding-query": "Preparing the search",
+    retrieving: "Finding relevant source passages",
+    traversing: "Following graph relationships",
+    answering: "Writing an answer from the evidence",
+    "checking-citations": "Checking citations",
+  };
   const sourceLink = (text, url) => {
     const node = link(text, url);
     node.target = "_blank";
@@ -27,14 +41,12 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     while (Date.now() - started < 300000) {
       if (requestId !== job.id) return null;
       const state = await api(job.statusUrl);
-      onStatus(
-        state.status === "processing"
-          ? "Reading your sources…"
-          : "Waiting for a worker…",
-      );
       if (state.status === "completed") return state.result;
       if (state.status === "failed")
         throw new Error(`The worker could not finish: ${state.error}`);
+      onStatus(
+        `${stages[state.stage] ?? "Processing your question"} · ${Math.floor((Date.now() - started) / 1000)}s`,
+      );
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     throw new Error(
@@ -45,7 +57,6 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     const list = el("ol", "", "citation-list");
     for (const citation of citations) {
       const item = el("li");
-      item.id = `citation-${citation.number}`;
       item.append(
         sourceLink(`[${citation.number}] ${citation.title}`, citation.url),
         el("small", `Saved version ${citation.version}`),
@@ -59,8 +70,7 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     }
     return list;
   }
-  function renderAnswer(answer) {
-    const root = $("#answer-result");
+  function renderAnswer(answer, root) {
     const card = el(
       "article",
       "",
@@ -87,8 +97,14 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       }
       card.append(node);
     }
-    if (answer.citations.length)
-      card.append(el("h2", "Sources"), citationList(answer.citations));
+    if (answer.citations.length) {
+      const sources = el("details", "", "answer-sources");
+      sources.append(
+        el("summary", `Sources (${answer.citations.length})`),
+        citationList(answer.citations),
+      );
+      card.append(sources);
+    }
     const passages = el("details");
     passages.append(
       el("summary", `Retrieved passages (${answer.retrieved.length})`),
@@ -112,8 +128,8 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
     card.append(passages);
     root.replaceChildren(card);
     if (answer.subgraph.edges.length) {
-      const graph = el("div", "", "panel");
-      graph.append(el("h2", "Relationships used"));
+      const graph = el("details", "", "panel answer-graph");
+      graph.append(el("summary", "Relationships used"));
       drawGraph(graph, answer.subgraph);
       root.append(graph);
     }
@@ -297,31 +313,162 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       statusBusy = false;
     }
   }
+  function setBusy(busy) {
+    $("#ask-form button[type=submit]").disabled = busy;
+    $("#answer-status").classList.toggle("chat-busy", busy);
+    $("#ask-form").setAttribute("aria-busy", String(busy));
+  }
+  function userMessage(question) {
+    const bubble = el("article", "", "chat-question");
+    bubble.append(el("strong", "You"), el("p", question));
+    $("#answer-result").append(bubble);
+    $("#chat-empty").hidden = true;
+  }
+  async function conversationList() {
+    const list = await api("/conversations");
+    const root = $("#conversation-list");
+    root.replaceChildren();
+    for (const conversation of list) {
+      const button = el("button", "", "conversation-button");
+      button.append(
+        el("span", conversation.title),
+        el(
+          "small",
+          new Date(conversation.updatedAt).toLocaleString(undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        ),
+      );
+      button.type = "button";
+      button.title = conversation.title;
+      button.setAttribute(
+        "aria-current",
+        String(conversation.id === conversationId),
+      );
+      button.addEventListener("click", () =>
+        openConversation(conversation.id).catch((error) =>
+          notice(error.message),
+        ),
+      );
+      root.append(button);
+    }
+    if (!list.length)
+      root.append(el("p", "Your first chat will appear here.", "muted"));
+    return list;
+  }
+  async function watch(job, target) {
+    requestId = job.id;
+    setBusy(true);
+    $("#answer-status").textContent = "Waiting for a worker…";
+    try {
+      const answer = await waitForJob(job, (message) => {
+        $("#answer-status").textContent = message;
+      });
+      if (answer && requestId === job.id) {
+        renderAnswer(answer, target);
+        $("#answer-status").textContent =
+          "Answer saved. Ask a follow-up or open its sources.";
+        await conversationList();
+      }
+    } catch (error) {
+      if (requestId === job.id) {
+        target.append(el("p", error.message, "chat-error"));
+        $("#answer-status").textContent =
+          "Your message is saved. Reopen this chat to check its status, or try another question.";
+      }
+    } finally {
+      if (requestId === job.id) setBusy(false);
+    }
+  }
+  async function openConversation(id) {
+    const current = ++selection;
+    requestId = undefined;
+    const conversation = await api(`/conversations/${id}`);
+    if (current !== selection) return;
+    conversationId = id;
+    $("#chat-title").textContent = conversation.title;
+    $("#answer-result").replaceChildren();
+    $("#answer-status").textContent = "";
+    setBusy(false);
+    let pending;
+    for (const turn of conversation.turns) {
+      userMessage(turn.question);
+      const reply = el("div", "", "chat-reply");
+      $("#answer-result").append(reply);
+      if (turn.status === "completed") renderAnswer(turn.result, reply);
+      else if (turn.status === "failed")
+        reply.append(el("p", turn.error, "chat-error"));
+      else pending = { turn, reply };
+    }
+    const last = conversation.turns.at(-1);
+    if (last) {
+      const form = $("#ask-form");
+      form.elements.mode.value = last.mode;
+      form.elements.profile.value = last.profile;
+      form.elements.siteId.value = last.siteId ?? "";
+      form.elements.language.value = last.language ?? "en";
+    }
+    await conversationList();
+    if (pending)
+      void watch(
+        { id: pending.turn.id, statusUrl: `/rag/jobs/${pending.turn.id}` },
+        pending.reply,
+      );
+  }
+  $("#new-chat").addEventListener("click", () => {
+    selection++;
+    requestId = undefined;
+    conversationId = undefined;
+    $("#answer-result").replaceChildren();
+    $("#answer-status").textContent = "";
+    $("#chat-title").textContent = "Start a conversation";
+    $("#chat-empty").hidden = false;
+    setBusy(false);
+    $("#question").value = "";
+    $("#question").focus();
+    conversationList().catch((error) => notice(error.message));
+  });
+  document.querySelectorAll("[data-question]").forEach((button) =>
+    button.addEventListener("click", () => {
+      $("#question").value = button.dataset.question;
+      $("#question").focus();
+    }),
+  );
+  $("#question").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!$("#ask-form button[type=submit]").disabled)
+        $("#ask-form").requestSubmit();
+    }
+  });
   $("#ask-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     notice();
     const form = event.currentTarget,
-      submit = form.querySelector("button[type=submit]"),
       fields = Object.fromEntries(new FormData(form));
     if (!fields.siteId) delete fields.siteId;
-    submit.disabled = true;
-    $("#answer-result").replaceChildren();
-    const setStatus = (message) => {
-      $("#answer-status").textContent = message;
-    };
+    setBusy(true);
     try {
-      const job = await api("/ask", fields);
-      requestId = job.id;
-      const answer = await waitForJob(job, setStatus);
-      if (answer) {
-        renderAnswer(answer);
-        setStatus("Finished. Citations refer to the saved source versions.");
-      }
+      const isNew = !conversationId;
+      const job = await api("/ask", {
+        ...fields,
+        remember: true,
+        ...(conversationId ? { conversationId } : {}),
+      });
+      conversationId = job.conversationId;
+      if (isNew) $("#chat-title").textContent = fields.question.slice(0, 80);
+      userMessage(fields.question);
+      $("#question").value = "";
+      const target = el("div", "", "chat-reply");
+      $("#answer-result").append(target);
+      await conversationList();
+      await watch(job, target);
     } catch (error) {
-      setStatus("");
       notice(error.message);
-    } finally {
-      submit.disabled = false;
+      setBusy(false);
     }
   });
   $("#index-form").addEventListener("submit", async (event) => {
@@ -394,7 +541,29 @@ export function createRagUI({ api, el, link, table, notice, getUser }) {
       status().catch((error) => notice(error.message));
   }, 5000);
   return {
-    load: status,
+    async load() {
+      if (chatOwner !== getUser()?.id) {
+        requestId = undefined;
+        conversationId = undefined;
+        chatLoaded = false;
+        chatOwner = getUser()?.id;
+        $("#answer-result").replaceChildren();
+        $("#answer-status").textContent = "";
+        $("#chat-empty").hidden = false;
+        setBusy(false);
+      }
+      if (!chatLoaded) {
+        chatLoaded = true;
+        try {
+          const list = await conversationList();
+          if (list.length) await openConversation(list[0].id);
+        } catch (error) {
+          chatLoaded = false;
+          throw error;
+        }
+      }
+      await status();
+    },
     setSources(sites) {
       for (const selector of ["#ask-form", "#index-form", "#graph-form"]) {
         const select = $(`${selector} select[name=siteId]`);
